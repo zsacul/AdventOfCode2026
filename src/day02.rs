@@ -5,25 +5,20 @@ fn part1(data:&str)->usize
     
     let mut cmd = 1;
     let mut res = 0;
-    let mut rr = 0;
 
     while res<n
     {
-        let mut p=1;
-
         while pattern.chars().nth(cmd%pattern.len()).unwrap()!=
                  data.chars().nth(res%n            ).unwrap()
         {
-              p+=1;            
             cmd+=1;            
         }
-        rr+=p;       
 
-        cmd = cmd + 1;
-        res = res + 1;
+        cmd += 1;
+        res += 1;
     }
 
-    rr
+    cmd-1
 }
 
 fn dist(c:char,skip:usize)->usize
@@ -43,30 +38,21 @@ fn part2(data:&str)->usize
 
     while pattern.len()>0
     {       
-        let mut cc = ' ';        
-        let mut max_v=0;
+        let (best_dist,best_char) = 
+        data.chars()
+            .map(|s| (dist(s,pos),s))
+            .max()
+            .unwrap();
 
-        for c in data.chars()
-        {
-            let vv = dist(c,pos);            
-
-            if vv>max_v
-            {
-                max_v = vv;
-                cc = c;
-            }
-        }
-
-        pos+=max_v;
+        pos+=best_dist;
         
         let n = pattern.clone()
                               .chars()
-                              .filter(|c|*c==cc)
+                              .filter(|c|*c==best_char)
                               .count();
 
-        pat.push_str(cc.to_string().repeat(n).as_str());
-        let pp = pattern.replace(cc, "");
-        pattern = pp;
+        pat.push_str(best_char.to_string().repeat(n).as_str());
+        pattern = pattern.replace(best_char, "");
     }
 
     part1(pat.as_str())
