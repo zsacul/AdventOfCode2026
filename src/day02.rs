@@ -1,33 +1,24 @@
-fn part1(data:&str)->usize
-{ 
-    let pattern = "roygbv";
-    let n = data.len();
-    
-    let mut cmd = 1;
-    let mut res = 0;
-
-    while res<n
-    {
-        while pattern.chars().nth(cmd%pattern.len()).unwrap()!=
-                 data.chars().nth(res%n            ).unwrap()
-        {
-            cmd+=1;            
-        }
-
-        cmd += 1;
-        res += 1;
-    }
-
-    cmd-1
-}
-
 fn dist(c:char,skip:usize)->usize
 {
-    "roygbv".repeat(9)
-            .chars()
+    "roygbv".chars()
+            .cycle()
             .skip(skip)
             .position(|cc| cc==c)
             .unwrap()
+}
+
+fn part1(data:&str)->usize
+{ 
+    let mut cmd = 0;
+    let mut res = 0;
+
+    while res<data.len()
+    {
+        cmd += 1 + dist(data.chars().nth(res).unwrap(),cmd+1);
+        res += 1;
+    }
+
+    cmd
 }
 
 fn part2(data:&str)->usize
@@ -47,9 +38,9 @@ fn part2(data:&str)->usize
         pos+=best_dist;
         
         let n = pattern.clone()
-                              .chars()
-                              .filter(|c|*c==best_char)
-                              .count();
+                       .chars()
+                       .filter(|c|*c==best_char)
+                       .count();
 
         pat.push_str(best_char.to_string().repeat(n).as_str());
         pattern = pattern.replace(best_char, "");
