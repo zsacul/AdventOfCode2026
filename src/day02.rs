@@ -1,56 +1,75 @@
-fn invalid(s:&str)->i64
-{
-    if s.starts_with('0') || s.len().is_multiple_of(2) && s[..s.len()/2].repeat(2)==s
-    {
-        s.parse().unwrap()
-    }
-      else
-    {
-        0
-    }
-}
-
-fn part1(data:&str)->i64
+fn part1(data:&str)->usize
 { 
-    data.split(',')    
-        .map(|s| 
-            {
-                let line = s.split('-').collect::<Vec<&str>>();
-                let a = line[0].parse::<i64>().unwrap();
-                let b = line[1].parse::<i64>().unwrap();
+    let pattern = "roygbv";
+    let n = data.len();
+    
+    let mut cmd = 1;
+    let mut res = 0;
+    let mut rr = 0;
 
-                (a..=b).map(|v| invalid(&v.to_string()[..]))
-                       .sum::<i64>()                                
-            }
-        ).sum()
+    while res<n
+    {
+        let mut p=1;
+
+        while pattern.chars().nth(cmd%pattern.len()).unwrap()!=
+                 data.chars().nth(res%n            ).unwrap()
+        {
+              p+=1;            
+            cmd+=1;            
+        }
+        rr+=p;       
+
+        cmd = cmd + 1;
+        res = res + 1;
+    }
+
+    rr
 }
 
-fn invalid2(s:&str)->i64
+fn dist(c:char,skip:usize)->usize
 {
-    if (1..=s.len()/2).any(|size| s.len().is_multiple_of(size) && s[..size].repeat(s.len()/size)==s)
-    {
-        s.parse().unwrap()
-    }
-      else 
-    {
-        0
-    }
+    "roygbv".repeat(9)
+            .chars()
+            .skip(skip)
+            .position(|cc| cc==c)
+            .unwrap()
 }
 
-fn part2(data:&str)->i64
+fn part2(data:&str)->usize
 {
-    data.split(',')
-        .map(|s| 
-            {
-                let line = s.split('-').collect::<Vec<&str>>();
-                let a = line[0].parse::<i64>().unwrap();
-                let b = line[1].parse::<i64>().unwrap();
+    let mut pattern = data.to_string();
+    let mut pos = 1;
+    let mut pat = "".to_string();
 
-                (a..=b).map(|v| invalid2(v.to_string().as_str()))
-                       .sum::<i64>()
-                
+    while pattern.len()>0
+    {       
+        let mut cc = ' ';        
+        let mut max_v=0;
+
+        for c in data.chars()
+        {
+            let vv = dist(c,pos);            
+
+            if vv>max_v
+            {
+                max_v = vv;
+                cc = c;
             }
-        ).sum()
+        }
+
+        pos+=max_v;
+        
+        let n = pattern.clone()
+                              .chars()
+                              .filter(|c|*c==cc)
+                              .count();
+
+        pat.push_str(cc.to_string().repeat(n).as_str());
+        let pp = pattern.replace(cc, "");
+        pattern = pp;
+    }
+
+    part1(pat.as_str())
 }
 
 #[allow(unused)]
@@ -62,15 +81,57 @@ pub fn solve(data:&str)
 }
 
 #[test]
-fn test1()
+fn test1_1()
 {
-    let v = "11-22,95-115,998-1012,1188511880-1188511890,222220-222224,1698522-1698528,446443-446449,38593856-38593862,565653-565659,824824821-824824827,2121212118-2121212124";  
-    assert_eq!(part1(&v),1227775554);
+    let v = "obbvb";  
+    assert_eq!(part1(&v),16);
 }
 
 #[test]
-fn test2()
+fn test1_2()
 {
-    let v = "11-22,95-115,998-1012,1188511880-1188511890,222220-222224,1698522-1698528,446443-446449,38593856-38593862,565653-565659,824824821-824824827,2121212118-2121212124";
-    assert_eq!(part2(&v),4174379265);
+    let v = "roygbv";  
+    assert_eq!(part1(&v),11);
+}
+
+#[test]
+fn test1_3()
+{
+    let v = "vbgyor";  
+    assert_eq!(part1(&v),30);
+}
+
+#[test]
+fn test1_4()
+{
+    let v = "vvvvvv";  
+    assert_eq!(part1(&v),35);
+}
+
+#[test]
+fn test2_1()
+{
+    let v = "rybryb";
+    assert_eq!(part2(&v),32);
+}
+
+#[test]
+fn test2_2()
+{
+    let v = "vrvbvg";
+    assert_eq!(part2(&v),33);
+}
+
+#[test]
+fn test2_3()
+{
+    let v = "groovyyoyo";
+    assert_eq!(part2(&v),55);
+}
+
+#[test]
+fn test2_4()
+{
+    let v = "roygbvroygbvroygbv";
+    assert_eq!(part2(&v),103);
 }
