@@ -1,64 +1,124 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
+use super::vec2::Vec2;
+use super::tools;
 
-struct Solve
+#[derive(Debug)]
+struct Data 
 {
-    digits : Vec<i64>,
-    memo   : HashMap<(usize,usize),i64>,
+    hash    : HashMap<Vec2,char>,   
+    dx      : usize,
+    dy      : usize,
 }
 
-impl Solve {
-    fn new(data:&str)->Self
+impl Data {
+    fn new(input: &[String]) -> Self 
     {
-        let digits = data.chars().map(|c| c.to_digit(10).unwrap() as i64).collect::<Vec<_>>();
-        Solve {
-            digits,
-            memo: HashMap::new(),
-        }
-    }
-
-    fn greatest(&mut self, n:usize, start:usize)->i64
-    {
-        if let Some(&val) = self.memo.get(&(n, start)) { return val; }
-
-        match n 
+        let hash = tools::get_hash_table(input);
+     
+        Data 
         {
-            0 => 0,
-            1 => self.digits[start..].iter().max().cloned().unwrap_or(-1),
-            _ => {
-                 if n>self.digits.len()-start 
-                 {
-                    self.memo.insert((n, start), -1);
-                    return -1;
-                 }
-
-                 let res:i64 =
-                 (start..self.digits.len())
-                            .map(|i| {
-                                let v = self.greatest(n-1,i+1);
-                                if v>=0 { self.digits[i]*10i64.pow((n-1) as u32) + v } else { 0 } 
-                            })
-                            .max()
-                            .unwrap_or(-1);
-
-                 self.memo.insert((n, start), res);
-                 res
-            },
+            hash,
+            dx      : input[0].len(),
+            dy      : input.len(),
         }
     }
+
+    #[allow(unused)]
+    fn print_vis(&self,vis:HashSet<Vec2>)
+    {
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {        
+                let p = Vec2::new(x as i64,y as i64);                        
+                let c = self.get(p.x as usize,p.y as usize);
+                print!("{}", c);
+            }
+            println!();
+        }
+        println!();
+    }
+
+    fn count(&mut self)->usize
+    {        
+        let mut res = 0;
+        for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
+        {        
+            //println!("_{x} {y}");
+            for (x2,y2) in tools::get_2d_iter(0,self.dx,0,self.dy)
+            {
+                if self.is_rect(x, y, x2, y2)
+                {
+                    let dx = (x2 as i64 - x as i64);
+                    let dy = (y2 as i64 - y as i64);
+                    res+=1;
+                }
+            }           
+        }            
+
+        res
+    }
+
+    fn count2(&mut self)->usize
+    {        
+        let mut res = 0;
+        for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
+        {        
+            for (x2,y2) in tools::get_2d_iter(0,self.dx,0,self.dy)
+            {
+                if self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64)
+                {
+                    res+=1;
+                }
+            }           
+        }            
+
+        res/4
+    }
+
+    fn get(&self,x:usize,y:usize)->char
+    {
+        *self.hash.get(&Vec2::new(x as i64, y as i64)).unwrap_or(&'.')
+    }
+
+    fn get2(&self,x:i64,y:i64)->char
+    {
+        *self.hash.get(&Vec2::new(x as i64, y as i64)).unwrap_or(&'.')
+    }
+
+    fn is_rect(&self,x:usize,y:usize,x1:usize,y1:usize)->bool
+    {
+        let dx = (x1 as i64 - x as i64);
+        let dy = (y1 as i64 - y as i64);
+        dx==dy && dx>0 && dy>0 &&
+        self.get(x,y)!='.' && 
+        self.get(x1,y1)!='.' && 
+        self.get(x1,y)!='.' && 
+        self.get(x,y1)!='.'
+    }
+
+    fn is_rect2(&self,x:i64,y:i64,x1:i64,y1:i64)->bool
+    {
+        let dx = (x1 as i64 - x as i64);
+        let dy = (y1 as i64 - y as i64);
+        (dx!=0 || dy!=0) &&
+        self.get2(x,y)!='.' && 
+        self.get2(x+dx,y+dy)!='.' && 
+        self.get2(x-dy,y+dx)!='.' && 
+        self.get2(x+dx-dy,y+dy+dx)!='.'
+    }
+
 }
 
-fn part1(data:&[String])->i64
+
+fn part1(data:&[String])->usize
 {
-    data.iter()
-        .map(|s| Solve::new(s).greatest(2, 0) )
-        .sum::<i64>()
+    Data::new(data).count()
 }
 
-fn part2(data:&[String])->i64
+fn part2(data:&[String])->usize
 {
-    data.iter()
-        .map(|s| Solve::new(s).greatest(12, 0) )
-        .sum::<i64>()
+    Data::new(data).count2()
 }
 
 #[allow(unused)]
@@ -69,27 +129,129 @@ pub fn solve(data:&[String])
     println!("part2: {}",part2(data));
 }
 
-#[test]
-fn test1()
+#[allow(unused)]
+fn get_test_data()->Vec<String>
 {
-    let v = vec![
-"987654321111111".to_string(),
-"811111111111119".to_string(),
-"234234234234278".to_string(),
-"818181911112111".to_string(),
-    ];
-    assert_eq!(part1(&v),357);
+   vec![
+        "#####".to_string(),
+        "#####".to_string(),
+        "#####".to_string(),
+        "#####".to_string(),
+        "#####".to_string(),
+    ]     
 }
 
 #[test]
-fn test2()
+fn test1_1()
 {
-    let v = vec![
-"987654321111111".to_string(),
-"811111111111119".to_string(),
-"234234234234278".to_string(),
-"818181911112111".to_string(),
-    ];
-    assert_eq!(part2(&v),3121910778619);
+    assert_eq!(part1(&get_test_data()),30);
 }
+
+#[test]
+fn test1_2()
+{
+let vv = 
+    vec![
+        "#.#.#".to_string(),
+        ".....".to_string(),
+        "#.#.#".to_string(),
+        ".....".to_string(),
+        "#.#.#".to_string(),
+    ];
+    assert_eq!(part1(&vv),5);
+}
+
+#[test]
+fn test1_3()
+{
+    let vv = 
+    vec![
+        "#..#".to_string(),
+        ".##.".to_string(),
+        ".##.".to_string(),
+        "#..#".to_string(),
+    ];
+    assert_eq!(part1(&vv),2);
+}
+
+#[test]
+fn test1_4()
+{
+    let vv = 
+    vec![
+        "#.###".to_string(),
+        ".##.#".to_string(),
+        "##.##".to_string(),
+        ".#.#.".to_string(),
+        ".##.#".to_string(),
+    ];
+    assert_eq!(part1(&vv),1);
+}
+
+
+
+#[allow(unused)]
+fn get_test_data2()->Vec<String>
+{
+   vec![
+        "#######".to_string(),
+        "#######".to_string(),
+        "#######".to_string(),
+        "#######".to_string(),
+        "#######".to_string(),
+        "#######".to_string(),
+        "#######".to_string(),
+    ]     
+}
+
+#[test]
+fn test2_1()
+{
+    assert_eq!(part2(&get_test_data2()),196);
+}
+
+#[test]
+fn test2_2()
+{
+    let vv = 
+    vec![
+        "..#..".to_string(),
+        ".....".to_string(),
+        "#...#".to_string(),
+        ".....".to_string(),
+        "..#..".to_string(),
+    ];
+    assert_eq!(part2(&vv),1);
+}
+
+#[test]
+fn test2_3()
+{
+    let vv = 
+    vec![
+        "..#....".to_string(),
+        "....#..".to_string(),
+        ".#....#".to_string(),
+        "...#...".to_string(),
+        "#....#.".to_string(),
+        "..#....".to_string(),
+        "....#..".to_string(),
+    ];
+    assert_eq!(part2(&vv),6);
+}
+
+#[test]
+fn test2_4()
+{
+    let vv = 
+    vec![
+        "#.###".to_string(),
+        ".##.#".to_string(),
+        "##.##".to_string(),
+        ".#.#.".to_string(),
+        ".##.#".to_string(),
+    ];
+    assert_eq!(part2(&vv),5);
+}
+
 
