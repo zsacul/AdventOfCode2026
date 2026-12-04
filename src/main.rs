@@ -41,7 +41,7 @@ fn main()
     println!("pixoo_test_text: {:?}", num);
     return   
 */
-/*
+
     {
         let _timer = Timer::new();
         let day1_data = tools::read_1d_string("data/day01.txt");
@@ -59,7 +59,7 @@ fn main()
         let day3_data  = tools::read_1d_string("data/day03.txt");
         day03::solve(&day3_data);
     }
-*/        
+       
 
     {
         let _timer = Timer::new();

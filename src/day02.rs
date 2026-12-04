@@ -27,7 +27,7 @@ fn part2(data:&str)->usize
     let mut pos = 1;
     let mut pat = "".to_string();
 
-    while pattern.len()>0
+    while !pattern.is_empty()
     {       
         let (best_dist,best_char) = 
         data.chars()

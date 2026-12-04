@@ -1,38 +1,24 @@
-use std::collections::{HashMap, HashSet};
-use std::iter;
 use itertools::Itertools;
-
-use super::vec2::Vec2;
-use super::tools;
 
 #[derive(Debug)]
 struct Data 
 {
-    data    : String,   
+    data : String,   
 }
 
 impl Data {
-    fn new(data: &String) -> Self 
+    fn new(data: String) -> Self 
     {    
         Data 
         {
-            data:data.to_string(),
+            data,
         }
     }
 
     fn count1(&self)->usize
     {
-        for i in 1..self.data.len()
-        {
-            if self.ok(i) { return i };
-        }
-        println!("{}",self.data);
-        self.data.len()
-    }
-
-    fn get_c(&self,i:usize)->char
-    {
-        self.data.chars().nth(i).unwrap_or('?')
+        (1..=self.data.len()).find(|&i| self.ok(i))
+                             .unwrap()
     }
 
     fn ok(&self,i:usize)->bool
@@ -42,12 +28,12 @@ impl Data {
             let mut c = '?';
             for y in 0..(self.data.len()/i)+1
             {
-                let cc = self.get_c(y*i+x);
-                //println!("{y}{x}{cc}{c}");
+                let cc = self.data.chars().nth(y*i+x).unwrap_or('?');
 
                 if cc!='?'
                 {
-                    if c=='?' { c=cc; } else { if c!=cc {return false;} }
+                    if c=='?' { c = cc; } 
+                         else { if c!=cc { return false; } }
                 }
             }
         }
@@ -58,19 +44,13 @@ impl Data {
 fn part1(data:&[String])->usize
 {    
     data.iter()
-        .map(|line|Data::new(line).count1())
+        .map(|line| Data::new(line.to_string()).count1())
         .sum()    
 }
 
 fn part2(data:&[String])->usize
 {
-    let s = 
-    data.iter()
-        .join("");
-
-    Data::new(&s).count1()
-
-
+    Data::new(data.iter().join("")).count1()
 }
 
 #[allow(unused)]
@@ -115,8 +95,6 @@ fn test1_6()
     assert_eq!(part1(&vec!["?rv".to_string()]),2);
 }
 
-
-
 #[test]
 fn test1_7()
 {   
@@ -140,6 +118,3 @@ fn test1_10()
 {   
     assert_eq!(part1(&vec!["???byro".to_string()]),4);
 }
-
-
-

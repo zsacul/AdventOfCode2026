@@ -5,9 +5,9 @@ use super::tools;
 #[derive(Debug)]
 struct Data 
 {
-    hash    : HashMap<Vec2,char>,   
-    dx      : usize,
-    dy      : usize,
+    hash : HashMap<Vec2,char>,   
+    dx   : usize,
+    dy   : usize,
 }
 
 impl Data {
@@ -18,8 +18,8 @@ impl Data {
         Data 
         {
             hash,
-            dx      : input[0].len(),
-            dy      : input.len(),
+            dx : input[0].len(),
+            dy : input.len(),
         }
     }
 
@@ -57,32 +57,15 @@ impl Data {
     }
 
     fn count2(&mut self)->usize
-    {        
+    {   
         tools::get_2d_iter(0,self.dx,0,self.dy)
         .iter()
         .map(|&(x,y)|
-            tools::get_2d_iter(x,self.dx,0,self.dy)
+            tools::get_2d_iter(0,self.dx,0,self.dy)
             .iter()
-            .map(|&(x2,y2)| if self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64) {1usize} else {0usize})
-            .collect::<Vec<_>>()
-            .iter()
-            .sum::<usize>()
+            .filter(|&&(x2,y2)| self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64))
+            .count()
         ).sum::<usize>()/4
-        /*
-        let mut res = 0;
-        for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
-        {        
-            for (x2,y2) in tools::get_2d_iter(0,self.dx,0,self.dy)
-            {
-                if self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64)
-                {
-                    res+=1;
-                }
-            }           
-        }            
-
-        res/4
-         */
     }
 
     fn get(&self,x:usize,y:usize)->char
@@ -92,13 +75,14 @@ impl Data {
 
     fn get2(&self,x:i64,y:i64)->char
     {
-        *self.hash.get(&Vec2::new(x as i64, y as i64)).unwrap_or(&'.')
+        *self.hash.get(&Vec2::new(x,y)).unwrap_or(&'.')
     }
 
     fn is_rect(&self,x:usize,y:usize,x1:usize,y1:usize)->bool
     {
-        let dx = (x1 as i64 - x as i64);
-        let dy = (y1 as i64 - y as i64);
+        let dx = x1 as i64 - x as i64;
+        let dy = y1 as i64 - y as i64;
+
         dx==dy && dx>0 && dy>0 &&
         self.get(x,y)!='.' && 
         self.get(x1,y1)!='.' && 
@@ -108,17 +92,16 @@ impl Data {
 
     fn is_rect2(&self,x:i64,y:i64,x1:i64,y1:i64)->bool
     {
-        let dx = (x1 as i64 - x as i64);
-        let dy = (y1 as i64 - y as i64);
+        let dx = x1 - x;
+        let dy = y1 - y;
+
         (dx!=0 || dy!=0) &&
-        self.get2(x,y)!='.' && 
-        self.get2(x+dx,y+dy)!='.' && 
-        self.get2(x-dy,y+dx)!='.' && 
+        self.get2(x      ,y)!='.' && 
+        self.get2(x+dx  ,y+dy)!='.' && 
+        self.get2(x-dy  ,y+dx)!='.' && 
         self.get2(x+dx-dy,y+dy+dx)!='.'
     }
-
 }
-
 
 fn part1(data:&[String])->usize
 {

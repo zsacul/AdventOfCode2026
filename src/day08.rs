@@ -71,7 +71,7 @@ impl Space {
             }
         }
 
-        self.distances.sort_by(|a,b| a.1.cmp(&b.1) );
+        self.distances.sort_by_key(|a| a.1);
     }
      
     fn count(&mut self,con:usize)->usize
