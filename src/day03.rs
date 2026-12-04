@@ -44,13 +44,10 @@ impl Data {
         let mut res = 0;
         for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
         {        
-            //println!("_{x} {y}");
             for (x2,y2) in tools::get_2d_iter(0,self.dx,0,self.dy)
             {
                 if self.is_rect(x, y, x2, y2)
                 {
-                    let dx = (x2 as i64 - x as i64);
-                    let dy = (y2 as i64 - y as i64);
                     res+=1;
                 }
             }           
@@ -61,6 +58,17 @@ impl Data {
 
     fn count2(&mut self)->usize
     {        
+        tools::get_2d_iter(0,self.dx,0,self.dy)
+        .iter()
+        .map(|&(x,y)|
+            tools::get_2d_iter(x,self.dx,0,self.dy)
+            .iter()
+            .map(|&(x2,y2)| if self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64) {1usize} else {0usize})
+            .collect::<Vec<_>>()
+            .iter()
+            .sum::<usize>()
+        ).sum::<usize>()/4
+        /*
         let mut res = 0;
         for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
         {        
@@ -74,6 +82,7 @@ impl Data {
         }            
 
         res/4
+         */
     }
 
     fn get(&self,x:usize,y:usize)->char
@@ -187,8 +196,6 @@ fn test1_4()
     ];
     assert_eq!(part1(&vv),1);
 }
-
-
 
 #[allow(unused)]
 fn get_test_data2()->Vec<String>

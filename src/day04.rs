@@ -1,102 +1,76 @@
 use std::collections::{HashMap, HashSet};
 use std::iter;
+use itertools::Itertools;
+
 use super::vec2::Vec2;
 use super::tools;
 
 #[derive(Debug)]
 struct Data 
 {
-    hash    : HashMap<Vec2,char>,   
-    visited : HashSet<Vec2>,
-    dx      : usize,
-    dy      : usize,
+    data    : String,   
 }
 
 impl Data {
-    fn new(input: &[String]) -> Self 
-    {
-        let hash = tools::get_hash_table(input);
-     
+    fn new(data: &String) -> Self 
+    {    
         Data 
         {
-            hash,
-            visited : HashSet::new(),
-            dx      : input[0].len(),
-            dy      : input.len(),
+            data:data.to_string(),
         }
     }
 
-    #[allow(unused)]
-    fn print_vis(&self,vis:HashSet<Vec2>)
+    fn count1(&self)->usize
     {
-        for y in 0..self.dy
+        for i in 1..self.data.len()
         {
-            for x in 0..self.dx
-            {        
-                let p = Vec2::new(x as i64,y as i64);                        
-                let c = *self.hash.get(&p).unwrap_or(&'.');
-               
-                if vis.contains(&p)
+            if self.ok(i) { return i };
+        }
+        println!("{}",self.data);
+        self.data.len()
+    }
+
+    fn get_c(&self,i:usize)->char
+    {
+        self.data.chars().nth(i).unwrap_or('?')
+    }
+
+    fn ok(&self,i:usize)->bool
+    {
+        for x in 0..i
+        {
+            let mut c = '?';
+            for y in 0..(self.data.len()/i)+1
+            {
+                let cc = self.get_c(y*i+x);
+                //println!("{y}{x}{cc}{c}");
+
+                if cc!='?'
                 {
-                    print!("O");
-                }
-                  else 
-                {
-                    print!("{}", c);
+                    if c=='?' { c=cc; } else { if c!=cc {return false;} }
                 }
             }
-            println!();
         }
-        println!();
-    }
-
-    fn count(&mut self)->usize
-    {        
-        for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
-        {        
-            let o = Vec2::new(x as i64,y as i64);
-            
-            if self.get(o)=='@' && 
-               Vec2::around8(&o)
-                   .iter()
-                   .filter(|&p| self.get(*p)=='@')
-                   .count()<4
-                   {
-                       self.visited.insert(o);
-                   }
-        }            
-
-        self.visited.len()
-    }
-
-    fn get(&self,p:Vec2)->char
-    {
-        *self.hash.get(&p).unwrap_or(&'.')
-    }
-
-    fn fill(&mut self)
-    {       
-        for p in self.visited.iter() { self.hash.insert(*p, '.'); }
-        self.visited.clear();
+        true
     }
 }
 
 fn part1(data:&[String])->usize
 {    
-    Data::new(data).count()
+    data.iter()
+        .map(|line|Data::new(line).count1())
+        .sum()    
 }
 
 fn part2(data:&[String])->usize
 {
-    let mut data = Data::new(data);    
+    let s = 
+    data.iter()
+        .join("");
 
-    iter::repeat(())
-       .try_fold(data.count(), |res, _| 
-       {
-            if data.visited.is_empty() { Err(res)                            }
-                                  else { data.fill(); Ok(res + data.count()) }
-       })
-       .unwrap_err()
+    Data::new(&s).count1()
+
+
 }
 
 #[allow(unused)]
@@ -108,39 +82,64 @@ pub fn solve(data:&[String])
 }
 
 #[test]
-fn test1()
-{
-    let v = vec![
-        "..@@.@@@@.".to_string(),
-        "@@@.@.@.@@".to_string(),
-        "@@@@@.@.@@".to_string(),
-        "@.@@@@..@.".to_string(),
-        "@@.@@@@.@@".to_string(),
-        ".@@@@@@@.@".to_string(),
-        ".@.@.@.@@@".to_string(),
-        "@.@@@.@@@@".to_string(),
-        ".@@@@@@@@.".to_string(),
-        "@.@.@@@.@.".to_string(),
-    ];
-    
-    assert_eq!(part1(&v),13);
+fn test1_1()
+{   
+    assert_eq!(part1(&vec!["o??v???y".to_string()]),5);
 }
 
 #[test]
-fn test2()
-{
-    let v = vec![
-        "..@@.@@@@.".to_string(),
-        "@@@.@.@.@@".to_string(),
-        "@@@@@.@.@@".to_string(),
-        "@.@@@@..@.".to_string(),
-        "@@.@@@@.@@".to_string(),
-        ".@@@@@@@.@".to_string(),
-        ".@.@.@.@@@".to_string(),
-        "@.@@@.@@@@".to_string(),
-        ".@@@@@@@@.".to_string(),
-        "@.@.@@@.@.".to_string(),
-    ];
-    
-    assert_eq!(part2(&v),43);
+fn test1_2()
+{   
+    assert_eq!(part1(&vec!["??bg?v??".to_string()]),4);
 }
+#[test]
+fn test1_3()
+{   
+    assert_eq!(part1(&vec!["??b?????".to_string()]),1);
+}
+#[test]
+fn test1_4()
+{   
+    assert_eq!(part1(&vec!["???".to_string()]),1);
+}
+
+#[test]
+fn test1_5()
+{   
+    assert_eq!(part1(&vec!["rgbrgbrgbr".to_string()]),3);
+}
+
+#[test]
+fn test1_6()
+{   
+    assert_eq!(part1(&vec!["?rv".to_string()]),2);
+}
+
+
+
+#[test]
+fn test1_7()
+{   
+    assert_eq!(part1(&vec!["o?".to_string()]),1);
+}
+
+#[test]
+fn test1_8()
+{   
+    assert_eq!(part1(&vec!["???vg??".to_string()]),2);
+}
+
+#[test]
+fn test1_9()
+{   
+    assert_eq!(part1(&vec!["?b???y".to_string()]),3);
+}
+
+#[test]
+fn test1_10()
+{   
+    assert_eq!(part1(&vec!["???byro".to_string()]),4);
+}
+
+
+
