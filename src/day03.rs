@@ -1,4 +1,4 @@
-use std::collections::{HashMap, HashSet};
+use std::collections::HashMap;
 use super::vec2::Vec2;
 use super::tools;
 
@@ -23,37 +23,16 @@ impl Data {
         }
     }
 
-    #[allow(unused)]
-    fn print_vis(&self,vis:HashSet<Vec2>)
-    {
-        for y in 0..self.dy
-        {
-            for x in 0..self.dx
-            {        
-                let p = Vec2::new(x as i64,y as i64);                        
-                let c = self.get(p.x as usize,p.y as usize);
-                print!("{}", c);
-            }
-            println!();
-        }
-        println!();
-    }
-
     fn count(&mut self)->usize
-    {        
-        let mut res = 0;
-        for (x,y) in tools::get_2d_iter(0,self.dx,0,self.dy)
-        {        
-            for (x2,y2) in tools::get_2d_iter(0,self.dx,0,self.dy)
-            {
-                if self.is_rect(x, y, x2, y2)
-                {
-                    res+=1;
-                }
-            }           
-        }            
-
-        res
+    {     
+        tools::get_2d_iter(0,self.dx,0,self.dy).iter()
+                                               .map(|&(x,y)|
+                                                   tools::get_2d_iter(0,self.dx,0,self.dy)
+                                                   .iter()
+                                                   .filter(|&(x2,y2)| self.is_rect(x, y, *x2, *y2))
+                                                   .count()
+                                               )
+                                               .sum()
     }
 
     fn count2(&mut self)->usize
@@ -61,10 +40,9 @@ impl Data {
         tools::get_2d_iter(0,self.dx,0,self.dy)
         .iter()
         .map(|&(x,y)|
-            tools::get_2d_iter(0,self.dx,0,self.dy)
-            .iter()
-            .filter(|&&(x2,y2)| self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64))
-            .count()
+            tools::get_2d_iter(0,self.dx,0,self.dy).iter()
+                                                   .filter(|&&(x2,y2)| self.is_rect2(x as i64, y as i64, x2 as i64, y2 as i64))
+                                                   .count()
         ).sum::<usize>()/4
     }
 
