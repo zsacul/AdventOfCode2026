@@ -10,7 +10,7 @@ enum Button
     Mul(usize),
     Div(usize),
     Oct,
-    Replace((char,char)),
+    Replace(char,char),
     Delete,    
 }
 
@@ -27,34 +27,31 @@ fn button(state:&String,button:&Button)->String
 {
     match button
     {
-        Button::None           => state.to_string(),
-        Button::Oct            => { 
-                                    let ns = format!("{:o}",state.parse::<usize>().unwrap());
-                                    if ns.len()>4 { state.to_string() } 
-                                             else { ns                }
-                                  },
-        Button::Delete         => { 
-                                    if state.len()>1 { state[..state.len()-1].to_string() } 
-                                                else { "0".to_string()                    } 
-                                  },
-        Button::Replace((a,b)) => { state.replace(a.to_string().as_str(),b.to_string().as_str()) }
-        Button::Div(v)         => {
-                                    let n = state.parse::<usize>().unwrap();
-                                    (n/v).to_string()
-                                  }
-        Button::Mul(v)         => {
-                                    let n = state.parse::<usize>().unwrap();
-                                    let ns = (n*v).to_string();
-                                    if ns.len()>4 { state.to_string() } 
-                                             else { ns                }
-                                  }       
-        Button::Value(s)       => { if state=="0" { s.to_string() } 
-                                             else 
-                                            { 
-                                                if state.len()>=4 { state.to_string()     }
-                                                             else { format!("{state}{s}") }
-                                            }
-                                  },
+        Button::None         => state.to_string(),
+        Button::Oct          => { 
+                                  let ns = format!("{:o}",state.parse::<usize>().unwrap());
+                                  if ns.len()>4 { state.to_string() } 
+                                           else { ns                }
+                                },
+        Button::Delete       => { 
+                                  if state.len()>1 { state[..state.len()-1].to_string() } 
+                                              else { "0".to_string()                    } 
+                                },
+        Button::Replace(a,b) => { state.replace(a.to_string().as_str(),b.to_string().as_str()) }
+        Button::Div(v)       => {
+                                  let n = state.parse::<usize>().unwrap();
+                                  (n/v).to_string()
+                                }
+        Button::Mul(v)       => {
+                                  let n = state.parse::<usize>().unwrap();
+                                  let ns = (n*v).to_string();
+                                  if ns.len()>4 { state.to_string() } 
+                                           else { ns                }
+                                }       
+        Button::Value(s)     => { if state=="0" { s.to_string() } 
+                                           else { if state.len()>=4 { state.to_string()     }
+                                                               else { format!("{state}{s}") } }
+                                },
     }
 }
 
@@ -91,8 +88,8 @@ fn get_buttons(buttons:&[String])->Vec<Button>
                                          "" => Button::None,
                                       "oct" => Button::Oct,
                                      "bksp" => Button::Delete,
-                    x if x.contains("->")   => Button::Replace((x.chars().next().unwrap(),
-                                                                x.chars().last().unwrap())),
+                    x if x.contains("->")   => Button::Replace(x.chars().next().unwrap(),
+                                                               x.chars().last().unwrap()),
                     x if x.starts_with("/") => Button::Div(x[1..].parse::<usize>().unwrap()),
                     x if x.starts_with("*") => Button::Mul(x[1..].parse::<usize>().unwrap()),
                                           x => Button::Value(x.chars().next().unwrap()),
