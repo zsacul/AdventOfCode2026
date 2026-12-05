@@ -1,6 +1,9 @@
-use super::tools;
-use std::collections::HashSet;
+use itertools::Itertools;
 
+use super::tools;
+use std::collections::HashMap;
+
+#[derive(Debug)]
 enum Button {
     None,
     Value(char),
@@ -11,14 +14,27 @@ enum Button {
     Delete,    
 }
 
-fn button(state:String,button:&Button)->String
+fn push(s:&str,buttons:&Vec<&str>)->String
+{
+    let bus = buttons.iter().map(|s|s.to_string()).collect();
+    let bs = get_buttons(&bus);
+
+    let mut state = s.to_string();
+    for b in bs
+    {
+        state = button(&state,&b);
+    }
+    state
+}
+
+fn button(state:&String,button:&Button)->String
 {
     match button
     {
         Button::Oct                          => { 
                                                     let x = state.parse::<usize>().unwrap(); 
                                                     let ns = format!("{:o}",x).to_string();
-                                                    if ns.len()>4 { state } else { ns }
+                                                    if ns.len()>4 { state.to_string() } else { ns }
                                                 },
         Button::Delete                       => { if state.len()>1 { state[..state.len()-1].to_string() } else { "0".to_string() } },
         Button::Replace((a,b)) => { state.replace(a.to_string().as_str(),b.to_string().as_str())     }
@@ -29,30 +45,36 @@ fn button(state:String,button:&Button)->String
         Button::Mul(v) => {
                                     let n = state.parse::<usize>().unwrap();
                                     let ns = (n*v).to_string();
-                                    if ns.len()>4 { state } else { ns }
+                                    if ns.len()>4 { state.to_string() } else { ns }
                                   }
-        Button::None           => state,
+        Button::None           => state.to_string(),
         Button::Value(s)=> { if state=="0" {s.to_string()} 
                                              else 
                                              { 
-                                                if state.len()>=4 { state }
+                                                if state.len()>=4 { state.to_string() }
                                                              else { format!{"{state}{s}"} }
                                              }},
     }
 }
 
-fn cnt(hash:&mut HashSet<usize>,state:String,i:usize,level:usize,max_level:usize,buttons:&Vec<Button>)
+fn cnt(hash:&mut HashMap<(String,u8),usize>,state:&String,i:usize,level:u8,max_level:u8,buttons:&Vec<Button>)
 {
+    
     let state = button(state, &buttons[i]);
 
-    let v = state.parse::<usize>().unwrap();
-    hash.insert(v);
+    if hash.contains_key(&(state.clone(),level))
+    {
+        return;
+    }
+        let v = state.parse::<usize>().unwrap();
+        hash.insert((state.clone(),level),v);        
+
 
     if level<max_level-1
     {
         for i in 0..buttons.len()
         {
-            cnt(hash,state.to_string(),i,level+1,max_level,buttons);
+            cnt(hash,&state,i,level+1,max_level,buttons);
         }
     }
 }
@@ -89,22 +111,27 @@ fn get_buttons(buttons:&Vec<String>)->Vec<Button>
 
 }
 
-fn count(line:String,max_presses:usize)->usize
+fn count(line:String,max_presses:u8)->usize
 {
     //[9] [*9] [/2] [1->9] [oct] [bksp]
     let mut buttons = tools::split_to_string(line.as_str()," ");
     buttons.push("[]".to_string());
 
     //tools::str_get_between(button.as_str(),"[","]")
+    //let tt = get_buttons(&buttons);
+    //println!("{:?}",tt);
 
-    let mut hash : HashSet<usize> = HashSet::new();
+    let mut hash : HashMap<(String,u8),usize> = HashMap::new();
     
     for i in 0..buttons.len()
     {
-        cnt(&mut hash,"0".to_string(),i,0,max_presses,&get_buttons(&buttons));
+        cnt(&mut hash,&"0".to_string(),i,0,max_presses,&get_buttons(&buttons));
     }
 
-    hash.iter().sum()
+    let gg = hash.values().map(|f|*f).clone();
+    let gg = gg.sorted().dedup();
+
+    gg.sum()
 }
 
 pub fn part1(data:&[String])->usize
@@ -114,17 +141,10 @@ pub fn part1(data:&[String])->usize
 
 pub fn part2(data:&[String])->usize
 {  
-    count(data[0].to_string(),9)    
+    count(data[0].to_string(),13)    
     
 }
-//35847176
-//39246581
-//40084068
 
-//Day5
-//part1: 26341
-//part2: 40084068
-//Elapsed: 1305.0111 secs
 #[allow(unused)]
 pub fn solve(data:&[String])
 {    
@@ -191,7 +211,7 @@ fn test1_7()
 #[test]
 fn test2_1()
 {
-    assert_eq!(count("[9] [*9] [/2] [1->9] [oct] [bksp]".to_string(),10),35332647);
+    assert_eq!(count("[9] [*9] [/2] [1->9] [oct] [bksp]".to_string(),15),35332647);
 }
 
 
