@@ -20,42 +20,41 @@ fn push(s:&str,buttons:&Vec<&str>)->String
     let bus = buttons.iter().map(|s| s.to_string()).collect::<Vec<String>>();
 
     get_buttons(&bus).iter()
-                     .fold(s.to_string(), |acc,s|  button(&acc,s))
+                     .fold(s.to_string(),|acc,s| button(&acc,s))
 }
 
 fn button(state:&String,button:&Button)->String
 {
     match button
     {
-        Button::None                         => state.to_string(),
-        Button::Oct                          => { 
-                                                    let x = state.parse::<usize>().unwrap(); 
-                                                    let ns = format!("{:o}",x).to_string();
-                                                    if ns.len()>4 { state.to_string() } 
-                                                             else { ns                }
-                                                },
-        Button::Delete                       => { 
-                                                  if state.len()>1 { state[..state.len()-1].to_string() } 
-                                                              else { "0".to_string() } 
-                                                },
+        Button::None           => state.to_string(),
+        Button::Oct            => { 
+                                    let ns = format!("{:o}",state.parse::<usize>().unwrap());
+                                    if ns.len()>4 { state.to_string() } 
+                                             else { ns                }
+                                  },
+        Button::Delete         => { 
+                                    if state.len()>1 { state[..state.len()-1].to_string() } 
+                                                else { "0".to_string()                    } 
+                                  },
         Button::Replace((a,b)) => { state.replace(a.to_string().as_str(),b.to_string().as_str()) }
-        Button::Div(v)               => {
-                                                  let n = state.parse::<usize>().unwrap();
-                                                  (n/v).to_string()
-                                                }
-        Button::Mul(v)               => {
-                                                  let n = state.parse::<usize>().unwrap();
-                                                  let ns = (n*v).to_string();
-                                                  if ns.len()>4 { state.to_string() } 
-                                                           else { ns                }
-                                                }       
-        Button::Value(s)              => { if state=="0" {s.to_string()} 
-                                                           else 
-                                                           { 
-                                                              if state.len()>=4 { state.to_string()     }
-                                                                           else { format!("{state}{s}") }
-                                                           }
-                                                },
+        Button::Div(v)         => {
+                                    let n = state.parse::<usize>().unwrap();
+                                    (n/v).to_string()
+                                  }
+        Button::Mul(v)         => {
+                                    let n = state.parse::<usize>().unwrap();
+                                    let ns = (n*v).to_string();
+                                    if ns.len()>4 { state.to_string() } 
+                                             else { ns                }
+                                  }       
+        Button::Value(s)       => { if state=="0" { s.to_string() } 
+                                             else 
+                                            { 
+                                                if state.len()>=4 { state.to_string()     }
+                                                             else { format!("{state}{s}") }
+                                            }
+                                  },
     }
 }
 
@@ -83,20 +82,19 @@ fn cnt(hash:&mut HashMap<(String,u8),usize>,state:&String,i:usize,level:u8,max_l
 fn get_buttons(buttons:&[String])->Vec<Button>
 {
     buttons.iter()
-           .map( |button|
+           .map(|button|
            {
                 let s = tools::str_get_between(button.as_str(),"[","]");
 
                 match s
                 {
-                                            "oct" => Button::Oct,
-                                           "bksp" => Button::Delete,
-                    x if x.contains("->")   => { let num = tools::split_to_string(x,"->");
-                                                       Button::Replace((num[0].chars().next().unwrap(),
-                                                                        num[1].chars().next().unwrap())) },
+                                         "" => Button::None,
+                                      "oct" => Button::Oct,
+                                     "bksp" => Button::Delete,
+                    x if x.contains("->")   => Button::Replace((x.chars().next().unwrap(),
+                                                                x.chars().last().unwrap())),
                     x if x.starts_with("/") => Button::Div(x[1..].parse::<usize>().unwrap()),
                     x if x.starts_with("*") => Button::Mul(x[1..].parse::<usize>().unwrap()),
-                                               "" => Button::None,
                                           x => Button::Value(x.chars().next().unwrap()),
                 }
            })
