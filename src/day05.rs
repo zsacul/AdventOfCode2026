@@ -1,10 +1,10 @@
 use itertools::Itertools;
-
-use super::tools;
 use std::collections::HashMap;
+use super::tools;
 
 #[derive(Debug)]
-enum Button {
+enum Button 
+{
     None,
     Value(char),
     Mul(usize),
@@ -14,13 +14,14 @@ enum Button {
     Delete,    
 }
 
+#[allow(unused)]
 fn push(s:&str,buttons:&Vec<&str>)->String
 {
     let bus = buttons.iter().map(|s|s.to_string()).collect();
-    let bs = get_buttons(&bus);
 
     let mut state = s.to_string();
-    for b in bs
+    
+    for b in get_buttons(&bus)
     {
         state = button(&state,&b);
     }
@@ -58,17 +59,16 @@ fn button(state:&String,button:&Button)->String
 }
 
 fn cnt(hash:&mut HashMap<(String,u8),usize>,state:&String,i:usize,level:u8,max_level:u8,buttons:&Vec<Button>)
-{
-    
+{   
     let state = button(state, &buttons[i]);
 
     if hash.contains_key(&(state.clone(),level))
     {
         return;
     }
-        let v = state.parse::<usize>().unwrap();
-        hash.insert((state.clone(),level),v);        
 
+    let v = state.parse::<usize>().unwrap();
+    hash.insert((state.clone(),level),v);        
 
     if level<max_level-1
     {
@@ -83,43 +83,38 @@ fn get_buttons(buttons:&Vec<String>)->Vec<Button>
 {
     buttons.iter()
            .map( |button|
-        {
-            let s = tools::str_get_between(button.as_str(),"[","]");
+           {
+                let s = tools::str_get_between(button.as_str(),"[","]");
 
-            match s
-            {
-                                      "oct" => { Button::Oct    },
-                                     "bksp" => { Button::Delete },
-                x if x.contains("->") => {
-                                                 let num = tools::split_to_string(x,"->");
-                                                 Button::Replace((num[0].chars().next().unwrap(),
-                                                                 num[1].chars().next().unwrap()))                                                                
-                                               }
-                x if x.starts_with("/") => {                                            
-                                                 let d = x[1..].parse::<usize>().unwrap();                                            
-                                                 Button::Div(d)
-                                                 }
-                x if x.starts_with("*") => {
-                                                 let d = x[1..].parse::<usize>().unwrap();
-                                                 Button::Mul(d)
-                                                 }
-                                             "" => Button::None,
-                                        x => Button::Value(x.chars().next().unwrap()),
-            }
-        }
-    ).collect::<Vec<Button>>()
+                match s
+                {
+                                        "oct"   => { Button::Oct    },
+                                        "bksp"  => { Button::Delete },
+                    x if x.contains("->") => {
+                                                     let num = tools::split_to_string(x,"->");
+                                                     Button::Replace((num[0].chars().next().unwrap(),
+                                                                      num[1].chars().next().unwrap()))                                                                
+                                                   }
+                    x if x.starts_with("/") => {                                            
+                                                       let d = x[1..].parse::<usize>().unwrap();                                            
+                                                       Button::Div(d)
+                                                     }
+                    x if x.starts_with("*") => {
+                                                       let d = x[1..].parse::<usize>().unwrap();
+                                                       Button::Mul(d)
+                                                     }
+                                                 "" => Button::None,
+                                            x => Button::Value(x.chars().next().unwrap()),
+                }
+           })
+           .collect::<Vec<Button>>()
 
 }
 
 fn count(line:String,max_presses:u8)->usize
 {
-    //[9] [*9] [/2] [1->9] [oct] [bksp]
     let mut buttons = tools::split_to_string(line.as_str()," ");
     buttons.push("[]".to_string());
-
-    //tools::str_get_between(button.as_str(),"[","]")
-    //let tt = get_buttons(&buttons);
-    //println!("{:?}",tt);
 
     let mut hash : HashMap<(String,u8),usize> = HashMap::new();
     
@@ -128,10 +123,11 @@ fn count(line:String,max_presses:u8)->usize
         cnt(&mut hash,&"0".to_string(),i,0,max_presses,&get_buttons(&buttons));
     }
 
-    let gg = hash.values().map(|f|*f).clone();
-    let gg = gg.sorted().dedup();
-
-    gg.sum()
+    hash.values()
+        .copied()
+        .sorted()
+        .dedup()
+        .sum()
 }
 
 pub fn part1(data:&[String])->usize
@@ -213,6 +209,3 @@ fn test2_1()
 {
     assert_eq!(count("[9] [*9] [/2] [1->9] [oct] [bksp]".to_string(),15),35332647);
 }
-
-
-
