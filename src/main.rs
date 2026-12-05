@@ -40,7 +40,7 @@ fn main()
     let num = pixoo::pixoo_test_text().await; 
     println!("pixoo_test_text: {:?}", num);
     return   
-*/
+
 
     {
         let _timer = Timer::new();
@@ -66,13 +66,13 @@ fn main()
         let day4_data  = tools::read_1d_string("data/day04.txt");
         day04::solve(&day4_data);
     }
-/*
+*/
     {
         let _timer = Timer::new();
         let day5_data  = tools::read_1d_string("data/day05.txt");
         day05::solve(&day5_data);
     }
-
+/*
 
     {
         let _timer = Timer::new();
