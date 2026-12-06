@@ -1,165 +1,214 @@
-#[derive(Debug,Clone)]
-struct Equation
+use std::collections::HashMap;
+use std::collections::HashSet;
+
+#[derive(Clone,Debug)]
+struct Node
 {
-    nums     : Vec<String>,
-    operator : char,
+    neigh : HashSet<usize>,
+    count : usize,    
+    id    : usize,
 }
 
-impl Equation
-{
-    fn new()->Self
+impl Node {
+    fn new(neigh:&HashSet<usize>,id:usize)->Self
     {
-        Equation::from(vec![], '?')
-    }
-
-    fn from(nums:Vec<String>,operator:char)->Self
-    {
-        Equation 
+        Node 
         {
-            nums,
-            operator,
+            neigh : neigh.clone(),
+            count : 0,
+            id
         }
     }
 
-    #[allow(unused)]
-    fn println(&self)
+    fn add_connection(&mut self,n:usize)
     {
-        println!("Equation: {:?} operator={}", self.nums, self.operator);
+        self.neigh.insert(n);
     }
 
-    fn calculate(&self)->usize
+    fn set_count(&mut self,n:usize)
     {
-        self.nums.iter()
-                 .fold(if self.operator == '+' { 0 } else { 1 }, |acc, s| 
-                    {
-                        let num = s.parse::<usize>().unwrap();
-
-                        match self.operator
-                        {
-                            '+' => acc + num,
-                            '*' => acc * num,
-                            _   => panic!("Unknown operator"),
-                        }
-                    })        
+        self.count = n;
     }
 
+    fn get_count(&self)->usize
+    {
+        self.count
+    }
 }
 
-struct Solve {
-    equations: Vec<Equation>,
+struct Solve
+{
+     graph : HashMap<usize,Node>,
 }
 
-impl Solve {
+impl Solve 
+{
     fn new(data:&[String])->Self
     {
-        let operators = Solve::operators(data);
-        let mut equ = vec![Equation::new(); operators.len()];
+        let graph = HashMap::new();
 
-        for row in data.iter().take(data.len()-1)
+        let mut res = Solve 
         {
-            let parts = row.split_whitespace().collect::<Vec<&str>>();
+            graph,            
+        };
 
-            for i in 0..parts.len()
+        for line in data.iter()
+        {
+            let l   = line.split("-").collect::<Vec<&str>>();
+            let ida = l[0].parse::<usize>().unwrap();
+            let ids = l[1].split(',')
+                          .map(|n| n.parse::<usize>().unwrap())
+                          .collect::<Vec<usize>>();
+
+            //graph.insert(find_id(l[0], &mut mapping), Node::new(&ids));
+            for id in ids
             {
-                equ[i].nums.push(parts[i].to_string());
-                equ[i].operator = operators[i];
+                res.add_connection(ida,id);
+                res.add_connection(id ,ida);
             }
-        }
+        };
 
-        Solve 
+        res
+    }
+
+    fn add_connection(&mut self,a:usize,b:usize)
+    {
+        if self.graph.get(&a).is_none()
         {
-            equations: equ,
+            let mut node = Node::new(&HashSet::new(), a);
+            node.add_connection(b);
+            self.graph.insert(a, node);
+        }
+          else 
+        {
+           self.graph.get_mut(&a).unwrap().add_connection(b);
         }
     }
 
-    fn new2(data:&[String])->Self
+    fn set_zero(&mut self)
     {
-        let operators = Solve::operators(data);
-        let data2 = Solve::transpose_matrix(data);        
-
-        let sections: Vec<&[String]> = data2[..data2.len()-1].split(|line| line.is_empty()).collect();
-
-        let equ = sections.iter().enumerate().map(|(id,&sec)| 
+        for n in self.graph.values_mut()
         {
-            Equation::from(
-                sec.iter().map(|s| s.to_string()).collect::<Vec<String>>(),
-                operators[operators.len()-1-id]
-            )
-        })
-        .collect::<Vec<Equation>>();
-
-        Solve 
-        {
-            equations: equ,
+            n.count=0;
         }
-    }    
+    }
 
-    fn operators(data:&[String])->Vec<char>
+    fn fill(&mut self,start_id:usize)->usize
     {
-        data.last()
+        self.set_zero();
+
+        let mut stack = vec![start_id];
+        let mut new_stack:Vec<usize> = vec![];
+        let mut dist = 1;
+
+        while !stack.is_empty()
+        {
+            new_stack.clear();
+
+            for id in stack.iter()
+            {
+                let node = self.graph.get_mut(&id).unwrap();
+                let mut new_n = vec![];
+
+                if node.get_count()==0
+                {
+                    node.set_count(dist);                
+                    for n in node.neigh.iter()
+                    {
+                        new_n.push(*n);
+                    }
+                }
+
+                for n in new_n
+                {
+                    //if let node = self.graph.get_key_value(&id).unwrap();
+                    if self.graph.get(&n).unwrap().count==0
+                    {
+                        new_stack.push(n);
+                    }
+                }
+
+                //println!("{:?}",new_stack.len());
+                //println!("");
+                
+            }
+            stack = new_stack.clone();
+            dist+=1;
+        }
+
+        self.graph
+            .values()
+            .into_iter()
+            .map(|n| n.count)
+            .max()
             .unwrap()
-            .split_whitespace()
-            .collect::<Vec<&str>>()
-            .join("")
-            .chars()
-            .collect::<Vec<char>>()
     }
 
-    fn transpose_matrix(d:&[String])->Vec<String>
+    fn count1(&mut self)->usize
     {
-        let mut result : Vec<String> = vec![];
+        let ids = self.graph
+                      .values()
+                      .map(|n| n.id)
+                      .collect::<Vec<usize>>();
 
-        let rows = d.len();
-        let cols = d[0].len();
+        let mut res = 0;
+        let mut resm = usize::MAX;
+        //ids.iter()
+        //   .map(|n| (self.fill(*n),*n))
+        //   .min()
+        //   .unwrap();
 
-        for col_id in (0..cols).rev()
-        {   
-            let mut new_row = String::new();
+        println!("hello");
+        println!("{:?}",self.graph);
 
-            for row in d.iter().take(rows-1)
-            {
-                new_row.push(row.chars().nth(col_id).unwrap());
-            }
-
-            result.push(new_row.trim().to_string());
-        }
-
-        result.push(d[rows-1].clone());
-
-        result
-    }
-
-    #[allow(unused)]
-    fn println(&self)   
-    {
-        for eq in &self.equations
+        for n in ids
         {
-            eq.println();
+            let v = self.fill(n);
+            println!("{v}=>{n}");
+
+            if v<resm
+            {
+                resm = v;
+                res = n;
+            }
         }
-    }
 
-    fn calculate(&self)->usize
+        println!("res={:?}",res);
+
+        //res.1
+        res
+        //{
+          //  let res = ;
+            //println!("{n}->{res}");
+            //n.id
+        //}
+        //println!("{:?}",self.graph);
+        //0
+        //self.count(self.you_id,self.out_id)
+    }
+    
+    fn count2(&mut self)->usize
     {
-        self.equations.iter()
-            .map(|eq| eq.calculate() )
-            .sum()
+        0
+        //self.count22(self.svr_id,false,false)
     }
+
 }
 
-fn part1(data:&[String])->usize
+fn part1(data:&[String])->i64
 {
-    Solve::new(data).calculate()
+    Solve::new(data).count1() as i64
 }
 
-fn part2(data:&[String])->usize
+fn part2(data:&[String])->i64
 {
-    Solve::new2(data).calculate()   
+    Solve::new(data).count2() as i64
 }
 
 #[allow(unused)]
 pub fn solve(data:&[String])
 {    
-    println!("Day6");
+    println!("Day06");
     println!("part1: {}",part1(data));
     println!("part2: {}",part2(data));
 }
@@ -168,22 +217,22 @@ pub fn solve(data:&[String])
 fn test1()
 {
     let v = vec![
-    "123 328  51 64 ".to_string(),
-    " 45 64  387 23 ".to_string(),
-    "  6 98  215 314".to_string(),
-    "*   +   *   +          ".to_string(),
+        "7-8".to_string(),
+        "6-9,8".to_string(),
+        "1-4,6".to_string(),
+        "5-7,6,2".to_string(),
+        "9-2,4".to_string(),
+        "3-1".to_string(),
+        "8-3".to_string(),
     ];
-    assert_eq!(part1(&v),4277556);
+    assert_eq!(part1(&v),6);
 }
 
 #[test]
 fn test2()
 {
     let v = vec![
-    "123 328  51 64 ".to_string(),
-    " 45 64  387 23 ".to_string(),
-    "  6 98  215 314".to_string(),
-    "*   +   *   +          ".to_string(),
     ];
-    assert_eq!(part2(&v),3263827);
+    assert_eq!(part2(&v),2);
 }
+
