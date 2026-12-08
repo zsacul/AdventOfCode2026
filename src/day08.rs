@@ -48,9 +48,8 @@ impl Data
         }
     }
 
-    fn get_letter(&self,i:usize,rev:bool)->char
-    {
-        
+    fn get_letter(&self,i:usize)->char
+    {       
         if i<self.cache.len()
         {
             //return self.cache.chars().nth(i).unwrap();
@@ -60,7 +59,7 @@ impl Data
         {
             return self.seed.chars().nth(i).unwrap();
         }
-        
+       
         
         let see = self.seed.len();
         let mut pos = 0;
@@ -68,34 +67,19 @@ impl Data
         let mut sum = pos;
         let mut id = 0usize;
         let mut size = 0;
-        let mut ss = 0;
 
         while pos+see<=i
         {
             size = self.data[id].1 - self.data[id].0; 
             pos+= size;
             id+=1;
-            ss+=size;
+            
         }
 
-        //let ll = self.data[id-1].1 - self.data[id-1].0;
         sum = pos-size;
-        ss-=size;
         
-       // println!("getletter={i} pos={pos} sum={sum} size={size} ss={ss}");
-        
-        //self.get_letter(ll-(i-sum),!rev)
-        let mut po : i64 = id as i64  + size as i64 - 1i64 - (i as i64 - sum as i64 - see as i64 ) -1 as i64;//(ss as i64-1) -see as i64 -1i64;
-        if po<0 {po=0;}
-        //sum as i64;//i as i64-sum as i64;
-        //po+= 1+(size as i64-1-(i as i64-ss as i64));
-        // pos-1-sum+pos-i-1;
-        //println!("{po}");
-
-        //return 'x';
-        self.get_letter(po as usize,!rev)
-        //0 2 1 6 5 4 3
-        
+        let pos = id + size-1 - (i-sum-see) -1;
+        self.get_letter(pos)        
     }
 }
 
@@ -133,7 +117,7 @@ fn count2(seed:String,s:usize,l:usize)->String
 
     for l in s..s+l
     {
-        pass = format!("{pass}{}",data.get_letter(l-1,false));        
+        pass = format!("{pass}{}",data.get_letter(l-1));        
     }
     
     pass
@@ -149,7 +133,6 @@ fn part1(data:&[String])->String
     count1(seed,s,e)
 }
 
-//seed[]seed[0..1]seed[2..1]seed[6..3]
 fn part2(data:&[String])->String
 {
     let seed = tools::split_to_string(data[0].as_str(),"Seed: ")[1].to_string();
