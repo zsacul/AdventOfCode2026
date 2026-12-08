@@ -1,66 +1,46 @@
 use super::tools;
 
-#[derive(Eq, PartialEq, Debug, Clone,Hash)]
 struct Data
 {
     seed : String,
-    cache: String,
     data : Vec<(usize,usize)> 
 }
 
 impl Data
 {
-    #[allow(unused)]
     fn new(seed:String)->Self
     {
         Self 
         {
-            seed:seed.to_string(),
-            cache: count1(seed.to_string(),1,6),
+            seed: seed.to_string(),
             data: vec![],
         }
     }
 
-    fn get_to(&mut self,l:usize)
+    fn get_to(&mut self,len:usize)
     {        
-        let mut pass = self.seed.to_string();
-        let mut ss = 0;
-        let mut ll = 1;
-        let mut id = 1;
-        let mut pass_len = pass.len();
+        let mut s = 0;
+        let mut l = 1;
+        let mut pass_len = self.seed.len();
 
-        while pass_len<l
+        while pass_len<len
         {
-            //let rev = pass[ss..ss+ll]
-            self.data.push((ss,ss+ll));
-            pass_len+=ll;
+            self.data.push((s,s+l));
+            pass_len+=l;
             
-            //.chars().into_iter()
-            //        .rev()
-            //        .collect::<String>();
-            //pass = format!("{}{}",pass,rev);
-            ss+=1;
-            ll+=1;
-            id+=1;
-            //println!("Step {id}:");
-            //println!("{pass}");
-            //println!("");
+            s+=1;
+            l+=1;
+            
         }
     }
 
     fn get_letter(&self,i:usize)->char
     {       
-        if i<self.cache.len()
-        {
-            //return self.cache.chars().nth(i).unwrap();
-        }
-
         if i<self.seed.len()
         {
             return self.seed.chars().nth(i).unwrap();
         }
-       
-        
+              
         let see = self.seed.len();
         let mut pos = 0;
         
@@ -72,8 +52,7 @@ impl Data
         {
             size = self.data[id].1 - self.data[id].0; 
             pos+= size;
-            id+=1;
-            
+            id+=1;            
         }
 
         sum = pos-size;
@@ -93,10 +72,9 @@ fn count1(seed:String,s:usize,l:usize)->String
 
     while pass.len()<len
     {
-        let rev = pass[ss..ss+ll]                      
-        .chars().into_iter()
-                      .rev()
-                      .collect::<String>();
+        let rev = pass[ss..ss+ll].chars()  
+                                 .rev()
+                                 .collect::<String>();
 
         pass = format!("{}{}",pass,rev);
         ss+=1;
@@ -108,38 +86,33 @@ fn count1(seed:String,s:usize,l:usize)->String
 
 fn count2(seed:String,s:usize,l:usize)->String
 {    
-    println!("seed[{seed}][{s}][{l}]");
-
     let mut data = Data::new(seed);
-    data.get_to(s+l+10);
-
-    let mut pass = "".to_string();
-
-    for l in s..s+l
-    {
-        pass = format!("{pass}{}",data.get_letter(l-1));        
-    }
+    data.get_to(s+l+1);   
     
-    pass
+    (s..s+l).into_iter()
+            .map(|l| data.get_letter(l-1))
+            .collect::<String>()
 }
 
+fn parse_data(data:&[String])->(String,usize,usize)
+{
+    (
+        tools::split_to_string(data[0].as_str(),"Seed: ")[1].to_string(),
+        tools::split_to_string(data[1].as_str(),"Password start: ")[1].parse::<usize>().unwrap(),
+        tools::split_to_string(data[2].as_str(),"Password length: ")[1].parse::<usize>().unwrap()
+    )
+}
 
 fn part1(data:&[String])->String
 {
-    let seed = tools::split_to_string(data[0].as_str(),"Seed: ")[1].to_string();
-    let s    = tools::split_to_string(data[1].as_str(),"Password start: ")[1].parse::<usize>().unwrap();
-    let e    = tools::split_to_string(data[2].as_str(),"Password length: ")[1].parse::<usize>().unwrap();
-
+    let (seed,s,e) = parse_data(data);
     count1(seed,s,e)
 }
 
 fn part2(data:&[String])->String
 {
-    let seed = tools::split_to_string(data[0].as_str(),"Seed: ")[1].to_string();
-    let s    = tools::split_to_string(data[1].as_str(),"Password start: ")[1].parse::<usize>().unwrap() + 100_000_000_000_000;
-    let e    = tools::split_to_string(data[2].as_str(),"Password length: ")[1].parse::<usize>().unwrap();
-
-    count2(seed,s,e)
+    let (seed,s,e) = parse_data(data);
+    count2(seed,s+100_000_000_000_000,e)
 }
 
 #[allow(unused)]
@@ -150,50 +123,28 @@ pub fn solve(data:&[String])
     println!("part2: {}",part2(data));    
 }
 
-#[allow(unused)]
-fn get_test_data()->Vec<String>
-{
-    vec![
-        "Seed: abcde".to_string(),
-        "Password start: 60".to_string(),
-        "Password length: 8".to_string(),
-    ]
-}
 
 #[test]
 fn test1()
 {
-    assert_eq!(part1(&get_test_data()),"dceacbed".to_string());
-}
-
-#[test]
-fn test2_1()
-{    
-//    assert_eq!(part2(&get_test_data()),"dceacbed".to_string());
-let v =    vec![
+    let v = vec![
         "Seed: abcde".to_string(),
-        "Password start: 1".to_string(),
-        "Password length: 41".to_string(),
+        "Password start: 60".to_string(),
+        "Password length: 8".to_string(),
     ];
 
-
-    assert_eq!(part2(&v),"abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb".to_string());
-
-//    assert_eq!(part2(&get_test_data()),"edebcaac".to_string());    
+    assert_eq!(part1(&v),"dceacbed".to_string());
 }
 
+
 #[test]
-fn test2_2()
+fn test2()
 {    
-//    assert_eq!(part2(&get_test_data()),"dceacbed".to_string());
     let v =    vec![
         "Seed: abcde".to_string(),
         "Password start: 60".to_string(),
         "Password length: 8".to_string(),
     ];
 
-
     assert_eq!(part2(&v),"edebcaac".to_string());
-
-//    assert_eq!(part2(&get_test_data()),"edebcaac".to_string());    
 }
