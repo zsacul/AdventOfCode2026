@@ -1,5 +1,3 @@
-use std::fmt::format;
-
 #[derive(Hash, Eq, PartialEq,  Debug, Copy, Clone,PartialOrd, Ord)]
 pub struct Vec2 {
     pub x: i64,
@@ -290,9 +288,9 @@ impl Vec2 {
     }
 
     #[allow(unused)]
-    pub fn to_string(&self)->String
+    pub fn as_string(&self)->String
     {
         format!("{},{}",self.x,self.y)
-    }
+    }    
 }
 

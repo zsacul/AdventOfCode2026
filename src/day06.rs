@@ -73,7 +73,7 @@ impl Solve
 
     fn add_connection(&mut self,a:usize,b:usize)
     {
-        if self.graph.get(&a).is_none()
+        if !self.graph.contains_key(&a)
         {
             let mut node = Node::new(&HashSet::new(), a);
             node.add_connection(b);
@@ -107,7 +107,7 @@ impl Solve
 
             for id in stack.iter()
             {
-                let node = self.graph.get_mut(&id).unwrap();
+                let node = self.graph.get_mut(id).unwrap();
                 let mut new_n = vec![];
 
                 if node.get_count()==0
@@ -138,7 +138,6 @@ impl Solve
 
         self.graph
             .values()
-            .into_iter()
             .map(|n| n.count)
             .max()
             .unwrap()
@@ -190,8 +189,8 @@ impl Solve
 
     fn dist(x0:i32,y0:i32,x1:i32,y1:i32)->usize
     {
-        (x1-x0).abs() as usize + 
-        (y1-y0).abs() as usize
+        (x1-x0).unsigned_abs() as usize + 
+        (y1-y0).unsigned_abs() as usize
     }
     
     //28,39
@@ -203,11 +202,11 @@ impl Solve
 
     fn count2(&mut self)->usize
     {
-        let r1 = self.fill(1);
+        let _r1 = self.fill(1);
         let d1 = self.graph.get(&2026).unwrap().count;
-        let r2 = self.fill(2);
+        let _r2 = self.fill(2);
         let d2 = self.graph.get(&2026).unwrap().count;
-        let r3 = self.fill(3);
+        let _r3 = self.fill(3);
         let d3 = self.graph.get(&2026).unwrap().count;
 
         println!("d1-d3 {d1} {d2} {d3}");

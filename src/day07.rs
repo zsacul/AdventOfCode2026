@@ -1,4 +1,5 @@
-use std::collections::HashMap;
+use std::collections::{HashMap,HashSet};
+use std::ops::Div;
 use super::vec2::Vec2;
 use super::tools;
 use good_lp::solvers::highs::highs;
@@ -60,11 +61,11 @@ impl Node {
         }
     }
 
-    fn get_pos(l:&String)->Vec2
+    fn get_pos(l:&str)->Vec2
     {
-        let v = tools::split_to_string(l.as_str(),",");       
-        let res = Vec2::new(v[0].parse::<i64>().unwrap(),v[1].parse::<i64>().unwrap());
-        res
+        let v = tools::split_to_string(l,",");       
+        Vec2::new(v[0].parse::<i64>().unwrap(),
+                  v[1].parse::<i64>().unwrap())
     } 
 }
 
@@ -78,8 +79,6 @@ impl Solve
 {
     fn new(data:&[String])->Self
     {
-        //let graph = HashMap::new();
-
         let mut res = Solve 
         {
             graph : HashMap::new(),
@@ -89,23 +88,9 @@ impl Solve
         for line in data.iter()
         {
             let v = tools::split_to_string(line.as_str()," is ");
-  
     
             res.graph.insert(v[0].to_string(), Node::new(v[1].clone()));
             res.rules.push((v[0].to_string(), Node::get_location(v[1].clone())));
-
-//            let l   = line.split("-").collect::<Vec<&str>>();
-//            let ida = l[0].parse::<usize>().unwrap();
-//            let ids = l[1].split(',')
-//                          .map(|n| n.parse::<usize>().unwrap())
-//                          .collect::<Vec<usize>>();
-//
-//            //graph.insert(find_id(l[0], &mut mapping), Node::new(&ids));
-//            for id in ids
-//            {
-//                res.add_connection(ida,id);
-//                res.add_connection(id ,ida);
-//            }
         };
 
         res
@@ -140,38 +125,22 @@ impl Solve
 
     fn resolve(&mut self,node:&String)->Vec2
     {
-        let mut con = Location::At(Vec2::new(0,0));
-
-        {
-            let n = self.get_node(node);
-            if n.known
-            {
-                //return n.pos;
-            }
-
-            //if n.stat
-            {
-                //return n.pos;
-            }
-            con = n.conn.clone();
-        }
-
-        match con
+        match self.get_node(node).conn.clone()
         {
             Location::At(pos)       =>{ self.set_pos(node,pos); },
             Location::From(delta,a) =>{ 
                                         let pos_a = self.resolve(&a); 
-                                        if self.solved(&a) && !self.solved(&node)
+                                        if self.solved(&a) && !self.solved(node)
                                         {
                                             let pos = pos_a.addv(delta); 
                                             self.set_pos(node,pos);
                                         }
                                         
-                                        if self.solved(&node) && !self.solved(&a)
+                                        if self.solved(node) && !self.solved(&a)
                                         {
                                             //x = a+delta
                                             //a = x-delta
-                                            let pos_a = self.get_pos(&node).subv(delta);
+                                            let pos_a = self.get_pos(node).subv(delta);
                                             self.set_pos(&a,pos_a);
                                         }
                                       },
@@ -179,25 +148,25 @@ impl Solve
                                         let pos_a = self.resolve(&a);
                                         let pos_b = self.resolve(&b);
                                         
-                                        if !self.solved(&node) && self.solved(&a) && self.solved(&b)
+                                        if !self.solved(node) && self.solved(&a) && self.solved(&b)
                                         {
                                             let pos = pos_a.addv(pos_b).div(2);
                                             self.set_pos(node,pos);
                                         }
                                         
-                                        if self.solved(&node) && self.solved(&a) && !self.solved(&b) 
+                                        if self.solved(node) && self.solved(&a) && !self.solved(&b) 
                                         {
                                             //x = (a + b)/2
                                             //b = 2x-a
-                                            let b_pos = self.get_pos(&node).mul(2).subv(pos_a);
+                                            let b_pos = self.get_pos(node).mul(2).subv(pos_a);
                                             self.set_pos(&b,b_pos);
                                         }
                                         
-                                        if self.solved(&node) && !self.solved(&a) && self.solved(&b) 
+                                        if self.solved(node) && !self.solved(&a) && self.solved(&b) 
                                         {
                                             //x = (a + b)/2
                                             //a = 2x-b
-                                            let a_pos = self.get_pos(&node).mul(2).subv(pos_b);
+                                            let a_pos = self.get_pos(node).mul(2).subv(pos_b);
                                             self.set_pos(&a,a_pos);
                                         }
                                       },
@@ -205,12 +174,10 @@ impl Solve
         }
         
         self.graph.get(node).unwrap().pos
-        //self.get_node(node).pos
     }
 
     fn count1(&mut self)->Vec2
     {
-       // println!("{:#?}",self.graph);
         self.resolve(&"SHOVEL".to_string())
     }
 
@@ -219,28 +186,30 @@ impl Solve
        self.lp_solver("X".to_string())
     }
 
-    fn lp_solver(&mut self,node:String)-> Vec2
+    fn lp_solver(&mut self,node:String)->Vec2
     {
         let mut vars = variables!();          
-        let mut names: Vec<String> = Vec::new();
+        let mut names: HashSet<String> = HashSet::new();
                 
         for (n, loc) in &self.rules
         {
-            names.push(n.to_string());
+            names.insert(n.to_string());
             
             match loc
             {
-                Location::From(_, a)    =>   names.push(a.to_string()), 
-                Location::Between(a, b) => { names.push(a.to_string()); names.push(b.to_string()); }
-                _ => {}
+                Location::From(_, a)    => { names.insert(a.to_string()); }, 
+                Location::Between(a, b) => { 
+                                             names.insert(a.to_string());
+                                             names.insert(b.to_string());
+                                           },
+                _                       => {},
             }
         }
-        names.sort();;
-        names.dedup();
+        //names.sort();
+        //names.dedup();
 
         let mut vx: HashMap<String, Variable> = HashMap::new();
         let mut vy: HashMap<String, Variable> = HashMap::new();
-
 
         for n in &names
         {
@@ -252,65 +221,46 @@ impl Solve
         let mut cons: Vec<Constraint> = Vec::new();
 
            
-            for (n, loc) in &self.rules
-            {
-                match loc
-                {
-                    Location::At(pos)       =>
-                    {
-                        cons.push(Exp::from(vx[n]).eq(pos.x as f64));
-                        cons.push(Exp::from(vy[n]).eq(pos.y as f64));
-                    },
-                    Location::From(delta,a) =>
-                    {
-                        cons.push(Exp::from(vx[n]).eq(vx[a] + delta.x as f64));
-                        cons.push(Exp::from(vy[n]).eq(vy[a] + delta.y as f64));
-                    },                           
-                    Location::Between(a,b)  =>
-                    {
-                        cons.push(Exp::from(vx[n]).eq( (vx[a] + vx[b])/2.0f64));
-                        cons.push(Exp::from(vy[n]).eq( (vy[a] + vy[b])/2.0f64));
-                    },
-                    Location::Unknown       => {},
-                    _ => {},
-                }
-            }
-            
-        let solve_var = |target: Variable| -> f64
+        for (n, loc) in &self.rules
         {
-            let mut p = vars.clone().minimise(Exp::from(target)).using(highs);
-            for c in &cons { p = p.with(c.clone()); }
-            p.solve().unwrap().value(target)
-        };
+            match loc
+            {
+                Location::At(pos)       => { cons.push(Exp::from(vx[n]).eq(pos.x as f64));
+                                             cons.push(Exp::from(vy[n]).eq(pos.y as f64)); },
+                Location::From(delta,a) => { cons.push(Exp::from(vx[n]).eq(vx[a] + delta.x as f64));
+                                             cons.push(Exp::from(vy[n]).eq(vy[a] + delta.y as f64));  },
+                Location::Between(a,b)  => { cons.push(Exp::from(vx[n]).eq( (vx[a] + vx[b]).div(2)));
+                                             cons.push(Exp::from(vy[n]).eq( (vy[a] + vy[b]).div(2))); },
+                _                       => {},
+            }
+        }
 
         let mut px = vars.clone().minimise(Exp::from(vx[&node])).using(highs);
         let mut py = vars.clone().minimise(Exp::from(vy[&node])).using(highs);
 
         for c in &cons 
         { 
-            px = px.with(c.clone()); 
-            py = py.with(c.clone()); 
+            px = px.with(c.clone());
+            py = py.with(c.clone());
         }
 
         let res_x = px.solve().unwrap().value(vx[&node]);
         let res_y = py.solve().unwrap().value(vy[&node]);
 
-        Vec2::new(
-            res_x.round() as i64,
-            res_y.round() as i64,
-        )
+        Vec2::new( res_x.round() as i64,
+                   res_y.round() as i64 )
     }
    
 }
 
 pub fn part1(data:&[String])->String
 {
-    Solve::new(data).count1().to_string()
+    Solve::new(data).count1().as_string()
 }
 
 pub fn part2(data:&[String])->String
 {  
-    Solve::new(data).count2().to_string()
+    Solve::new(data).count2().as_string()
 }
 
 #[allow(unused)]

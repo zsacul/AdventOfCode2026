@@ -64,6 +64,7 @@ impl Vec3 {
         *self
     }
 
+    #[allow(unused)]
     pub fn dist_no_square(&self, other: &Vec3) -> usize
     {
         (self.x.abs_diff(other.x)*self.x.abs_diff(other.x) +
