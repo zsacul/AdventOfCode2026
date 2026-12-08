@@ -153,6 +153,7 @@ impl Solve
 
         let mut res = 0;
         let mut resm = usize::MAX;
+
         //ids.iter()
         //   .map(|n| (self.fill(*n),*n))
         //   .min()
@@ -186,9 +187,43 @@ impl Solve
         //0
         //self.count(self.you_id,self.out_id)
     }
+
+    fn dist(x0:i32,y0:i32,x1:i32,y1:i32)->usize
+    {
+        (x1-x0).abs() as usize + 
+        (y1-y0).abs() as usize
+    }
     
+    //28,39
+    //39,28
+    //27,38
+    //28 39
+    //39,40
+    //39,52
+
     fn count2(&mut self)->usize
     {
+        let r1 = self.fill(1);
+        let d1 = self.graph.get(&2026).unwrap().count;
+        let r2 = self.fill(2);
+        let d2 = self.graph.get(&2026).unwrap().count;
+        let r3 = self.fill(3);
+        let d3 = self.graph.get(&2026).unwrap().count;
+
+        println!("d1-d3 {d1} {d2} {d3}");
+
+        for y in 0..10000
+        {
+            for x in 0..10000
+            {
+                if Self::dist(47,30,x,y)==d1 && 
+                   Self::dist(29,59,x,y)==d2 &&
+                   Self::dist(56,35,x,y)==d3 
+                {
+                    println!("{x},{y}");
+                }
+            }
+        }
         0
         //self.count22(self.svr_id,false,false)
     }

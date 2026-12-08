@@ -1,144 +1,169 @@
-use std::collections::HashMap;
-use super::vec3::Vec3;
+use super::tools;
 
 #[derive(Eq, PartialEq, Debug, Clone,Hash)]
-struct Voxel
+struct Data
 {
-    pos :  Vec3,
-    id  : usize,
+    seed : String,
+    cache: String,
+    data : Vec<(usize,usize)> 
 }
 
-impl Voxel 
+impl Data
 {
     #[allow(unused)]
-    fn new(x:i64,y:i64,z:i64,id:usize)->Self
+    fn new(seed:String)->Self
     {
         Self 
         {
-            pos: Vec3::new(x, y, z),
-            id
+            seed:seed.to_string(),
+            cache: count1(seed.to_string(),1,6),
+            data: vec![],
         }
     }
 
-    fn from_str(v:&str,id:usize)->Self
+    fn get_to(&mut self,l:usize)
     {        
-        let tab : Vec<&str> = v.split(",").collect();
-        Self::new(
-            tab[0].trim().parse::<i64>().unwrap(),
-            tab[1].trim().parse::<i64>().unwrap(),
-            tab[2].trim().parse::<i64>().unwrap(),
-            id
-        )
-    }
-}
+        let mut pass = self.seed.to_string();
+        let mut ss = 0;
+        let mut ll = 1;
+        let mut id = 1;
+        let mut pass_len = pass.len();
 
-struct Space
-{  
-    points    : Vec<Voxel>,
-    sizes     : HashMap<usize,usize>,
-    distances : Vec<((usize,usize),usize)>,
-}
-
-impl Space {
-    fn new()->Self
-    {
-        Self 
+        while pass_len<l
         {
-              points :     Vec::new(),
-               sizes : HashMap::new(),
-           distances :     Vec::new(),
+            //let rev = pass[ss..ss+ll]
+            self.data.push((ss,ss+ll));
+            pass_len+=ll;
+            
+            //.chars().into_iter()
+            //        .rev()
+            //        .collect::<String>();
+            //pass = format!("{}{}",pass,rev);
+            ss+=1;
+            ll+=1;
+            id+=1;
+            //println!("Step {id}:");
+            //println!("{pass}");
+            //println!("");
         }
     }
 
-    fn fill(&mut self,data:&[String])
+    fn get_letter(&self,i:usize,rev:bool)->char
     {
-        let mut id = 0;
-
-        self.points =
-        data.iter().map(|line|
-            {
-                self.sizes.insert(id, 1);
-                id+=1;
-                Voxel::from_str(line,id-1)
-            }
-        ).collect();
-
-        for i in 0..self.points.len()
+        
+        if i<self.cache.len()
         {
-            for j in i+1..self.points.len()
-            {
-                self.distances.push( ((i,j),self.points[i].pos.dist_no_square(&self.points[j].pos)) );                
-            }
+            //return self.cache.chars().nth(i).unwrap();
         }
 
-        self.distances.sort_by_key(|a| a.1);
-    }
-     
-    fn count(&mut self,con:usize)->usize
-    {     
-        let mut conections = 0;      
-
-        for x in 0..self.distances.len()
+        if i<self.seed.len()
         {
-            let ((i,j),_) = self.distances[x];
-
-            if self.points[i].id != self.points[j].id            
-            {
-                let new_id = std::cmp::min(self.points[i].id,self.points[j].id);
-                let old_id = std::cmp::max(self.points[i].id,self.points[j].id);
-
-                let id1_count = *self.sizes.get(&self.points[i].id).unwrap();
-                let id2_count = *self.sizes.get(&self.points[j].id).unwrap();
-
-                for p in self.points.iter_mut()
-                {
-                    if p.id == old_id
-                    {
-                        p.id = new_id;
-                    }
-                }
-
-                self.sizes.insert(new_id, id1_count + id2_count);
-                self.sizes.insert(old_id, 0);
-                
-                if id1_count + id2_count == self.points.len() 
-                {
-                    return (self.points[i].pos.x*self.points[j].pos.x) as usize;
-                }
-                
-                conections += 1;
-                if x==con || conections == con-1
-                {
-                    break;
-                }
-            }
+            return self.seed.chars().nth(i).unwrap();
         }
         
-        let mut sizes = self.sizes.values().cloned().collect::<Vec<usize>>();
-        sizes.sort();
-        sizes.iter().rev().take(3).product::<usize>()        
+        
+        let see = self.seed.len();
+        let mut pos = 0;
+        
+        let mut sum = pos;
+        let mut id = 0usize;
+        let mut size = 0;
+        let mut ss = 0;
+
+        while pos+see<=i
+        {
+            size = self.data[id].1 - self.data[id].0; 
+            pos+= size;
+            id+=1;
+            ss+=size;
+        }
+
+        //let ll = self.data[id-1].1 - self.data[id-1].0;
+        sum = pos-size;
+        ss-=size;
+        
+       // println!("getletter={i} pos={pos} sum={sum} size={size} ss={ss}");
+        
+        //self.get_letter(ll-(i-sum),!rev)
+        let mut po : i64 = id as i64  + size as i64 - 1i64 - (i as i64 - sum as i64 - see as i64 ) -1 as i64;//(ss as i64-1) -see as i64 -1i64;
+        if po<0 {po=0;}
+        //sum as i64;//i as i64-sum as i64;
+        //po+= 1+(size as i64-1-(i as i64-ss as i64));
+        // pos-1-sum+pos-i-1;
+        //println!("{po}");
+
+        //return 'x';
+        self.get_letter(po as usize,!rev)
+        //0 2 1 6 5 4 3
+        
     }
 }
 
-fn part1(data:&[String],con:usize)->usize
+fn count1(seed:String,s:usize,l:usize)->String
 {
-    let mut w = Space::new();
-    w.fill(data);
-    w.count(con)
+    let len = s+l-1;
+
+    let mut pass = seed.to_string();
+    let mut ss = 0;
+    let mut ll = 1;
+
+    while pass.len()<len
+    {
+        let rev = pass[ss..ss+ll]                      
+        .chars().into_iter()
+                      .rev()
+                      .collect::<String>();
+
+        pass = format!("{}{}",pass,rev);
+        ss+=1;
+        ll+=1;
+    }
+
+    pass[s-1..s-1+l].to_string()
 }
 
-fn part2(data:&[String])->usize
+fn count2(seed:String,s:usize,l:usize)->String
+{    
+    println!("seed[{seed}][{s}][{l}]");
+
+    let mut data = Data::new(seed);
+    data.get_to(s+l+10);
+
+    let mut pass = "".to_string();
+
+    for l in s..s+l
+    {
+        pass = format!("{pass}{}",data.get_letter(l-1,false));        
+    }
+    
+    pass
+}
+
+
+fn part1(data:&[String])->String
 {
-    let mut w = Space::new();
-    w.fill(data);
-    w.count(usize::MAX)
+    let seed = tools::split_to_string(data[0].as_str(),"Seed: ")[1].to_string();
+    let s    = tools::split_to_string(data[1].as_str(),"Password start: ")[1].parse::<usize>().unwrap();
+    let e    = tools::split_to_string(data[2].as_str(),"Password length: ")[1].parse::<usize>().unwrap();
+
+    count1(seed,s,e)
+}
+
+//seed[]seed[0..1]seed[2..1]seed[6..3]
+fn part2(data:&[String])->String
+{
+    let seed = tools::split_to_string(data[0].as_str(),"Seed: ")[1].to_string();
+    let s    = tools::split_to_string(data[1].as_str(),"Password start: ")[1].parse::<usize>().unwrap() + 100_000_000_000_000;
+    let e    = tools::split_to_string(data[2].as_str(),"Password length: ")[1].parse::<usize>().unwrap();
+
+    count2(seed,s,e)
 }
 
 #[allow(unused)]
 pub fn solve(data:&[String])
 {    
     println!("Day8");
-    println!("part1: {}",part1(data,1000));
+    println!("part1: {}",part1(data));
     println!("part2: {}",part2(data));    
 }
 
@@ -146,39 +171,46 @@ pub fn solve(data:&[String])
 fn get_test_data()->Vec<String>
 {
     vec![
-        "162,817,812".to_string(),
-        "57,618,57".to_string(),
-        "906,360,560".to_string(),
-        "592,479,940".to_string(),
-        "352,342,300".to_string(),
-        "466,668,158".to_string(),
-        "542,29,236".to_string(),
-        "431,825,988".to_string(),
-        "739,650,466".to_string(),
-        "52,470,668".to_string(),
-        "216,146,977".to_string(),
-        "819,987,18".to_string(),
-        "117,168,530".to_string(),
-        "805,96,715".to_string(),
-        "346,949,466".to_string(),
-        "970,615,88".to_string(),
-        "941,993,340".to_string(),
-        "862,61,35".to_string(),
-        "984,92,344".to_string(),
-        "425,690,689".to_string()
-    ] 
+        "Seed: abcde".to_string(),
+        "Password start: 60".to_string(),
+        "Password length: 8".to_string(),
+    ]
 }
 
 #[test]
 fn test1()
 {
-    let v = get_test_data();
-    assert_eq!(part1(&v,10),40);
+    assert_eq!(part1(&get_test_data()),"dceacbed".to_string());
 }
 
 #[test]
-fn test2()
-{
-    let v = get_test_data();
-    assert_eq!(part2(&v),25272);
+fn test2_1()
+{    
+//    assert_eq!(part2(&get_test_data()),"dceacbed".to_string());
+let v =    vec![
+        "Seed: abcde".to_string(),
+        "Password start: 1".to_string(),
+        "Password length: 41".to_string(),
+    ];
+
+
+    assert_eq!(part2(&v),"abcdeacbedccaedebcaecdebcaaccdebcdeaccdeb".to_string());
+
+//    assert_eq!(part2(&get_test_data()),"edebcaac".to_string());    
+}
+
+#[test]
+fn test2_2()
+{    
+//    assert_eq!(part2(&get_test_data()),"dceacbed".to_string());
+    let v =    vec![
+        "Seed: abcde".to_string(),
+        "Password start: 60".to_string(),
+        "Password length: 8".to_string(),
+    ];
+
+
+    assert_eq!(part2(&v),"edebcaac".to_string());
+
+//    assert_eq!(part2(&get_test_data()),"edebcaac".to_string());    
 }

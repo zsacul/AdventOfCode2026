@@ -1,3 +1,5 @@
+use std::fmt::format;
+
 #[derive(Hash, Eq, PartialEq,  Debug, Copy, Clone,PartialOrd, Ord)]
 pub struct Vec2 {
     pub x: i64,
@@ -157,6 +159,26 @@ impl Vec2 {
     }
 
     #[allow(unused)]
+    pub fn div(&self,p:i64)->Vec2
+    {
+        Vec2
+        {
+            x : self.x/p,
+            y : self.y/p
+        }
+    }
+
+    #[allow(unused)]
+    pub fn mul(&self,p:i64)->Vec2
+    {
+        Vec2
+        {
+            x : self.x*p,
+            y : self.y*p
+        }
+    }
+
+    #[allow(unused)]
     pub fn mulv(&self,p:Vec2)->Vec2
     {
         Vec2
@@ -267,6 +289,10 @@ impl Vec2 {
         (-1.0,-1.0)
     }
 
-
+    #[allow(unused)]
+    pub fn to_string(&self)->String
+    {
+        format!("{},{}",self.x,self.y)
+    }
 }
 

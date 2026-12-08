@@ -60,7 +60,6 @@ fn main()
         day03::solve(&day3_data);
     }
        
-
     {
         let _timer = Timer::new();
         let day4_data  = tools::read_1d_string("data/day04.txt");
@@ -72,26 +71,27 @@ fn main()
         let day5_data  = tools::read_1d_string("data/day05.txt");
         day05::solve(&day5_data);
     }
-*/
 
     {
         let _timer = Timer::new();
         let day6_data  = tools::read_1d_string("data/day06.txt");
         day06::solve(&day6_data);
     }
-/*
-//  {
-//      let _timer = Timer::new();
-//      let day7_data  = tools::read_1d_string("data/day07.txt");
-//      day07::solve(&day7_data);
-//      day07vis::solve(&day7_data).await
-//  }
+    
+    {
+    let _timer = Timer::new();
+    let day7_data  = tools::read_1d_string("data/day07.txt");
+    day07::solve(&day7_data);
+    //  day07vis::solve(&day7_data).await
+    }   
+*/    
 
     {
         let _timer = Timer::new();
         let day8_data  = tools::read_1d_string("data/day08.txt");
         day08::solve(&day8_data);
     }
+    /*
 
     {
         let _timer = Timer::new();
