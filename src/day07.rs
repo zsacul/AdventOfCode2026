@@ -2,7 +2,7 @@ use std::collections::HashMap;
 use super::vec2::Vec2;
 use super::tools;
 use good_lp::solvers::highs::highs;
-use good_lp::{Constraint, Expression, Solution, SolverModel, Variable,variable, variables};
+use good_lp::{Constraint,  Solution, SolverModel, Variable,variable, variables};
 
 
 #[derive(Debug,Clone)]
@@ -62,10 +62,8 @@ impl Node {
 
     fn get_pos(l:&String)->Vec2
     {
-        let v = tools::split_to_string(l.as_str(),",");
-        
+        let v = tools::split_to_string(l.as_str(),",");       
         let res = Vec2::new(v[0].parse::<i64>().unwrap(),v[1].parse::<i64>().unwrap());
-//        println!("{l} = {},{}",res.x,res.y);
         res
     } 
 }
@@ -73,24 +71,28 @@ impl Node {
 struct Solve
 {
      graph : HashMap<String,Node>,
+     rules : Vec<(String,Location)>,
 }
 
 impl Solve 
 {
     fn new(data:&[String])->Self
     {
-        let graph = HashMap::new();
+        //let graph = HashMap::new();
 
         let mut res = Solve 
         {
-            graph,            
+            graph : HashMap::new(),
+            rules : Vec::new()
         };
 
         for line in data.iter()
         {
             let v = tools::split_to_string(line.as_str()," is ");
   
+    
             res.graph.insert(v[0].to_string(), Node::new(v[1].clone()));
+            res.rules.push((v[0].to_string(), Node::get_location(v[1].clone())));
 
 //            let l   = line.split("-").collect::<Vec<&str>>();
 //            let ida = l[0].parse::<usize>().unwrap();
@@ -212,216 +214,94 @@ impl Solve
         self.resolve(&"SHOVEL".to_string())
     }
 
-    fn get_all_names(&mut self)->Vec<String>
-    {
-        // println!("{:#?}",self.graph);
-        let mut names:Vec<String> = self.graph.keys()
-                                        .clone()
-                                        .map(|a| a.to_string())
-                                        .collect();
-
-        let nam1 : Vec<String>= 
-        self.graph
-            .values()
-            .filter(  |n| if let Location::Between(_,_) = n.conn.clone() {true} else {false} )
-            .map(|n| if let Location::Between(a,_) = n.conn.clone() { a } else {"".to_string()})
-            .collect();
-
-        let nam2 : Vec<String>= 
-        self.graph
-            .values()
-            .filter(  |n| if let Location::Between(_,_) = n.conn.clone() {true} else {false} )
-            .map(|n| if let Location::Between(_,b) = n.conn.clone() { b } else {"".to_string()})
-            .collect();
-
-        for n1 in nam1
-        {
-            if !names.contains(&n1) { names.push(n1); }
-        }
-        for n2 in nam2
-        {
-            if !names.contains(&n2) { names.push(n2); }
-        }
-
-        names
-    }
-
     fn count2(&mut self)->Vec2
     {
-       let mut names:Vec<String> = self.get_all_names();
-
-        //println!("{:?}",nam);
-
-        //self.resolve(&"SHOVEL".to_string());
-        self.resolve(&"SHOVEL".to_string());
-
-        for _i in 0..10000
-        {
-            for n in names.iter()
-            {
-                if n!="X"
-                {
-                    self.resolve(&n.to_string());
-                }
-            }
-        }
-
-       //println!("{:#?}",self.get_node(&"X".to_string()).clone());
-       //self.get_node(&"X".to_string()).pos
-
        self.lp_solver("X".to_string())
-       //GPFN is between SPG and X
     }
-
-    fn get_x(&self,n:String)->String
-    {
-        format!("{}x",n)
-    }
-
-    fn get_y(&self,n:String)->String
-    {
-        format!("{}y",n)
-    }
-
 
     fn lp_solver(&mut self,node:String)-> Vec2
     {
-        let mut names:Vec<String> = self.get_all_names();
-        let mut vars = variables!();
-
-        let mut v: HashMap<String, Variable> = HashMap::new();
-
-        for i in 0..names.len() 
+        let mut vars = variables!();          
+        let mut names: Vec<String> = Vec::new();
+                
+        for (n, loc) in &self.rules
         {
-            let name  = names[i].to_string();
-            let namex = format!("{}x",name);
-            let namey = format!("{}y",name);
-           // println!("{namex} {namey}");
-            v.insert(namex, vars.add(variable()));
-            v.insert(namey, vars.add(variable()));          
+            names.push(n.to_string());
+            
+            match loc
+            {
+                Location::From(_, a)    =>   names.push(a.to_string()), 
+                Location::Between(a, b) => { names.push(a.to_string()); names.push(b.to_string()); }
+                _ => {}
+            }
         }
+        names.sort();;
+        names.dedup();
+
+        let mut vx: HashMap<String, Variable> = HashMap::new();
+        let mut vy: HashMap<String, Variable> = HashMap::new();
+
+
+        for n in &names
+        {
+            vx.insert(n.clone(), vars.add(variable()));
+            vy.insert(n.clone(), vars.add(variable()));          
+        }        
         
         type Exp = good_lp::Expression;       
-        //let mut problem = vars.maximise(Expression::from(0.0)).using(highs);
-        // zamiast stałej 0:
-        let mut problem = vars.maximise(Exp::from(v["Xx"])).using(highs);
+        let mut cons: Vec<Constraint> = Vec::new();
 
-        for i in 0..names.len() 
-        {
-            let name  = names[i].to_string();
-            let namex = format!("{}x",name);
-            let namey = format!("{}y",name);
-
-            let n = self.get_node(&name);
            
-
-            if n.known
+            for (n, loc) in &self.rules
             {
-                problem = problem.with(Exp::from(v[&namex]).eq(n.pos.x as f64));
-                problem = problem.with(Exp::from(v[&namey]).eq(n.pos.y as f64));
-            }  
-            else
-            {
-                match n.conn.clone()
+                match loc
                 {
-                    Location::At(pos) => 
+                    Location::At(pos)       =>
                     {
-                        problem = problem.with(Exp::from(v[&namex]).eq(pos.x as f64));
-                        problem = problem.with(Exp::from(v[&namey]).eq(pos.y as f64));
+                        cons.push(Exp::from(vx[n]).eq(pos.x as f64));
+                        cons.push(Exp::from(vy[n]).eq(pos.y as f64));
                     },
-                    Location::From(delta,a) => 
+                    Location::From(delta,a) =>
                     {
-                        problem = problem.with(Exp::from(v[&namex]).eq(v[&self.get_x(a.to_string())] + delta.x as f64));
-                        problem = problem.with(Exp::from(v[&namey]).eq(v[&self.get_y(a.to_string())] + delta.y as f64));
+                        cons.push(Exp::from(vx[n]).eq(vx[a] + delta.x as f64));
+                        cons.push(Exp::from(vy[n]).eq(vy[a] + delta.y as f64));
                     },                           
-                    Location::Between(a,b)  => 
+                    Location::Between(a,b)  =>
                     {
-                        problem = problem.with(Exp::from(v[&namex]).eq( (v[&self.get_x(a.to_string())] + v[&self.get_x(b.to_string())])/2.0f64));
-                        problem = problem.with(Exp::from(v[&namey]).eq( (v[&self.get_y(a.to_string())] + v[&self.get_y(b.to_string())])/2.0f64));
+                        cons.push(Exp::from(vx[n]).eq( (vx[a] + vx[b])/2.0f64));
+                        cons.push(Exp::from(vy[n]).eq( (vy[a] + vy[b])/2.0f64));
                     },
-                    Location::Unknown       =>
-                    {
-                        //Expression::from(namey).eq(namex),
-                        //Expression::from(namey).eq(0f64),
-                        if name!="X"
-                        {
-                            problem = problem.with(Exp::from(v[&namex]).eq(0.0));
-                            problem = problem.with(Exp::from(v[&namey]).eq(0.0));
-                        }
-                    },
+                    Location::Unknown       => {},
                     _ => {},
                 }
             }
-        }
-
-         //problem.solve().unwrap();
-        let solution = problem.solve().unwrap();
-        //match problem.solve() 
-        //{ 
-          //  Ok(s)  => s, 
-            //Err(e) => { println!("{e:?}"); return e }
-        //};
-
-        println!("{:?}",solution);
-        
-        Vec2::new(solution.value(v["Xx"]) as i64,
-                  solution.value(v["Xy"]) as i64)
-    }
-
-/*
-    fn fill(&mut self,start_id:usize)->usize
-    {
-        self.set_zero();
-
-        let mut stack = vec![start_id];
-        let mut new_stack:Vec<usize> = vec![];
-        let mut dist = 1;
-
-        while !stack.is_empty()
+            
+        let solve_var = |target: Variable| -> f64
         {
-            new_stack.clear();
+            let mut p = vars.clone().minimise(Exp::from(target)).using(highs);
+            for c in &cons { p = p.with(c.clone()); }
+            p.solve().unwrap().value(target)
+        };
 
-            for id in stack.iter()
-            {
-                let node = self.graph.get_mut(&id).unwrap();
-                let mut new_n = vec![];
+        let mut px = vars.clone().minimise(Exp::from(vx[&node])).using(highs);
+        let mut py = vars.clone().minimise(Exp::from(vy[&node])).using(highs);
 
-                if node.get_count()==0
-                {
-                    node.set_count(dist);                
-                    for n in node.neigh.iter()
-                    {
-                        new_n.push(*n);
-                    }
-                }
-
-                for n in new_n
-                {
-                    //if let node = self.graph.get_key_value(&id).unwrap();
-                    if self.graph.get(&n).unwrap().count==0
-                    {
-                        new_stack.push(n);
-                    }
-                }
-
-                //println!("{:?}",new_stack.len());
-                //println!("");
-                
-            }
-            stack = new_stack.clone();
-            dist+=1;
+        for c in &cons 
+        { 
+            px = px.with(c.clone()); 
+            py = py.with(c.clone()); 
         }
 
-        self.graph
-            .values()
-            .into_iter()
-            .map(|n| n.count)
-            .max()
-            .unwrap()
-    }
-     */
-}
+        let res_x = px.solve().unwrap().value(vx[&node]);
+        let res_y = py.solve().unwrap().value(vy[&node]);
 
+        Vec2::new(
+            res_x.round() as i64,
+            res_y.round() as i64,
+        )
+    }
+   
+}
 
 pub fn part1(data:&[String])->String
 {
@@ -444,16 +324,16 @@ pub fn solve(data:&[String])
 #[test]
 fn test1_1()
 {
-let v = vec![
-"A is at 10606,13707".to_string(),
-"B is +17,-161 from A".to_string(),
-"C is -91,+60 from D".to_string(),
-"E is at 10379,13888".to_string(),
-"G is +0,-0 from H".to_string(),
-"SHOVEL is between F and C".to_string(),
-"F is at 9960,13817".to_string(),
-"D is between E and B".to_string(),
-];
+    let v = vec![
+        "A is at 10606,13707".to_string(),
+        "B is +17,-161 from A".to_string(),
+        "C is -91,+60 from D".to_string(),
+        "E is at 10379,13888".to_string(),
+        "G is +0,-0 from H".to_string(),
+        "SHOVEL is between F and C".to_string(),
+        "F is at 9960,13817".to_string(),
+        "D is between E and B".to_string(),
+    ];
 
     assert_eq!(part1(&v),"10185,13797");
 }
