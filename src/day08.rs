@@ -3,7 +3,7 @@ use super::tools;
 struct Data
 {
     seed : String,
-    data : Vec<(usize,usize)> 
+    data : Vec<usize> 
 }
 
 impl Data
@@ -19,16 +19,13 @@ impl Data
 
     fn get_to(&mut self,len:usize)
     {        
-        let mut s = 0;
         let mut l = 1;
         let mut pass_len = self.seed.len();
 
         while pass_len<len
         {
-            self.data.push((s,s+l));
+            self.data.push(l);
             pass_len+=l;
-            
-            s+=1;
             l+=1;
             
         }
@@ -36,28 +33,26 @@ impl Data
 
     fn get_letter(&self,i:usize)->char
     {       
-        if i<self.seed.len()
+        let seed = self.seed.len();
+
+        if i<seed
         {
             return self.seed.chars().nth(i).unwrap();
-        }
-              
-        let see = self.seed.len();
-        let mut pos = 0;
-        
-        let mut sum = pos;
-        let mut id = 0usize;
+        }              
+
+        let mut pos  = 0;        
+        let mut id   = 0;
         let mut size = 0;
 
-        while pos+see<=i
+        while pos+seed<=i
         {
-            size = self.data[id].1 - self.data[id].0; 
-            pos+= size;
-            id+=1;            
+            size = self.data[id];
+            pos += size;
+            id  += 1;
         }
 
-        sum = pos-size;
-        
-        let pos = id + size-1 - (i-sum-see) -1;
+        let sum = pos - size;        
+        let pos = id + size-1 - (i-sum-seed) - 1;
         self.get_letter(pos)        
     }
 }
@@ -123,7 +118,6 @@ pub fn solve(data:&[String])
     println!("part2: {}",part2(data));    
 }
 
-
 #[test]
 fn test1()
 {
@@ -135,7 +129,6 @@ fn test1()
 
     assert_eq!(part1(&v),"dceacbed".to_string());
 }
-
 
 #[test]
 fn test2()

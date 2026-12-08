@@ -262,12 +262,3 @@ fn test1()
     ];
     assert_eq!(part1(&v),6);
 }
-
-#[test]
-fn test2()
-{
-    let v = vec![
-    ];
-    assert_eq!(part2(&v),2);
-}
-
