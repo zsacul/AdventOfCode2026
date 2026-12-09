@@ -1,237 +1,408 @@
-use std::collections::HashMap;
-use super::tools;        
+
+use std::collections::{HashMap,VecDeque};
+use good_lp::solvers::highs::HighsOptionValue::Bool;
+
 use super::vec2::Vec2;
 
-#[derive(Debug)]
-struct Data {
-      pairs  : Vec<Vec2>,
-      map    : HashMap<Vec2,char>,
-      x_back : HashMap<i64,i64>,
-      y_back : HashMap<i64,i64>,
-      min    : Vec2,
-      max    : Vec2,
+struct Pipes 
+{
+    dx      : usize,
+    dy      : usize,
+    field   : Vec<Vec<char>>,
+    visited : HashMap<Vec2,usize>,
 }
 
-impl Data {
-    fn new(input: &[String]) -> Self {
-        
-        let mut xx = vec![];
-        let mut yy = vec![];
-        
-        let pairs = input.iter()
-                         .map(|line| {
-                             {
-                                 let s = tools::split_to_i64(line,",");                
-                                 xx.push(s[0]);
-                                 yy.push(s[1]);
-                                 Vec2::new(s[0],s[1])
-                             }
-                         })
-                         .collect::<Vec<_>>();
+impl Pipes 
+{
+    const R_DIR : &str = "┘┐-";
+    const U_DIR : &str = "┌┐|";
+    const L_DIR : &str = "└┌-";
+    const D_DIR : &str = "└┘|";
 
-        xx.sort_unstable();
-        yy.sort_unstable();
-        xx.dedup();
-        yy.dedup();
+    fn new(data:&[String])->Self
+    {
+        let dx = data[0].len()+2;
+        let dy = data.len()   +2;
 
-        let mut x_map  = HashMap::new();
-        let mut y_map  = HashMap::new();
-        let mut x_back = HashMap::new();
-        let mut y_back = HashMap::new();
-
-        for (x_id, &x) in xx.iter().enumerate()
+        let mut res = Self 
         {
-            let nx = (x_id*2+1) as i64;
-             x_map.insert(x ,nx);
-            x_back.insert(nx,x );
+            dx,
+            dy,
+            field   : vec![vec!['#';dx];dy],
+            visited : HashMap::new(),
+        };
+
+        for (y_pos,y) in data.iter().enumerate()
+        {
+            for x in 0..dx-2
+            {
+                res.field[y_pos+1][x+1] = Pipes::convert(y.chars().nth(x).unwrap_or('?'));
+            }                
+        }
+        res
+    }
+
+    fn convert(c:char)->char
+    {
+        match c
+        {
+            'L' => '└',
+            'J' => '┘',
+            '7' => '┐',
+            'F' => '┌',
+             c  =>  c ,
+        }
+    }    
+
+    fn get_c(t:bool,l:bool,r:bool,b:bool)->char
+    {
+        let k = (t,l,r,b);
+        match k
+        {
+            (true , true,    _,   _)=>'┘',
+            (true ,    _, true,   _)=>'└',
+            (true ,    _,    _,true)=>'|',
+            (   _ , true, true,   _)=>'-',
+            (   _ , true,   _, true)=>'┐',
+            (   _ ,    _, true,true)=>'┌',
+            _                       =>panic!("???"),
+        }
+    }
+
+    fn get_c2(t:bool,l:bool,r:bool,b:bool,et:bool,el:bool,er:bool,eb:bool)->char
+    {
+        if t {
+            return
+                 if et {' '}
+            else if el {'┘'}
+            else if er {'└'}
+            else if eb {'|'}
+            else {'?'};
+        }
+
+        else if l
+        { 
+            return
+                 if et {'┘'}
+            else if el {' '}
+            else if er {'-'}
+            else if eb {'┐'}
+            else {'?'};
+        }
+        else if r
+        {   
+            return
+                 if et {'└'}
+            else if el {'-'}
+            else if er {' '}
+            else if eb {'┌'}
+            else {'?'};
+        }
+        else if b
+        {  
+            return
+                 if et {'|'}
+            else if el {'┐'}
+            else if er {'┌'}
+            else if eb {' '}
+            else {'?'};
+        }
+        else
+        {
+            panic!("???");
+            return '?';
+        }
+    }
+
+    fn convert4(c:char,t:char,l:char,r:char,b:char)->char
+    {
+        let mut e = 0;
+        let et = t=='.';
+        let el = l=='.';
+        let er = r=='.';
+        let eb = b=='.';
+
+        if et { e+=1; }
+        if el { e+=1; }
+        if er { e+=1; }
+        if eb { e+=1; }
+        if e>=3 || c=='#' {return c;};
+
+        let bt = Self::U_DIR.contains(t);
+        let bl = Self::L_DIR.contains(l);
+        let br = Self::R_DIR.contains(r);
+        let bb = Self::D_DIR.contains(b);
+
+        let mut cc = 0;
+        if bt { cc+=1; }
+        if bl { cc+=1; }
+        if br { cc+=1; }
+        if bb { cc+=1; }
+
+        if cc==2
+        {
+            return Self::get_c(bt, bl, br, bb);
         }
         
-        for (y_id, &y) in yy.iter().enumerate()
+        if cc==1 && e==1
         {
-            let ny = (y_id*2+1) as i64;
-             y_map.insert(y ,ny);
-            y_back.insert(ny,y );
+            return Self::get_c2(bt, bl, br, bb,et,el,er,eb);
         }
 
-        let pairs = pairs.iter()
-                         .map(|p| Vec2::new(*x_map.get(&p.x).unwrap(), *y_map.get(&p.y).unwrap()))
-                         .collect::<Vec<Vec2>>();      
+        if cc==0 && e==2
+        {
+            return Self::get_c(et, el, er, eb);
+            //return  Self::get_c(et, el, er, eb);
+        }
 
-        let rx0 = pairs.iter().map(|v| v.x).min().unwrap();
-        let ry0 = pairs.iter().map(|v| v.y).min().unwrap();
-        let rx1 = pairs.iter().map(|v| v.x).max().unwrap();
-        let ry1 = pairs.iter().map(|v| v.y).max().unwrap();
-        
-        Data {
-            pairs,
-            map: HashMap::new(),
-            x_back,
-            y_back,
-            min: Vec2::new(rx0, ry0),
-            max: Vec2::new(rx1, ry1),
+        let wt = t=='#' || (!bt && t!='.');
+        let wl = l=='#' || (!bl && l!='.');
+        let wr = r=='#' || (!br && r!='.');
+        let wb = b=='#' || (!bb && b!='.');
+
+        let m = (wt,wl,wr,wb);
+        match m
+        {            
+            (true ,true ,false,false)=>'┌',
+            (true ,false,true ,false)=>'┐',
+            (false,false,true ,true )=>'┘',
+            (false,true ,false,true )=>'└',
+            //( _ ,'-','-', _ )=>'-',
+            //m if  Self::R_DIR.contains(r) &&  Self::L_DIR.contains(l) =>'-',
+            //m if  Self::U_DIR.contains(t) &&  Self::D_DIR.contains(b) =>'|',            
+            //m if !Self::L_DIR.contains(l) && !Self::L_DIR.contains(b) =>'┌',
+
+            //m if Self::U_DIR.contains(t) && l=='#'                  =>'|',            
+            //m if Self::U_DIR.contains(t) && r=='#'                  =>'|',            
+            //m if Self::D_DIR.contains(b) && l=='#'                  =>'|',            
+            //m if Self::D_DIR.contains(b) && r=='#'                  =>'|',            
+             _               => c ,
+        }
+    }
+
+    fn conv_all(&mut self)->bool
+    {
+        let mut res = false;
+
+        for y in 1..self.dy-1
+        {
+            for x in 1..self.dx-1
+            {        
+                let t = self.field[y-1][x  ];
+                let l = self.field[y  ][x-1];
+                let r = self.field[y  ][x+1];
+                let b = self.field[y+1][x  ];
+                let n = Self::convert4(self.field[y][x], t, l, r, b);
+
+                if n!=self.field[y][x]
+                {
+                    self.field[y][x] = n;
+                    res = true;
+                }
+
+            }
+        }
+        res
+    }
+
+
+
+    fn cost(c:char)->usize
+    {
+        match c
+        {
+            '|' => 2 ,
+            '-' => 3 ,
+            '┌' => 5 ,
+            '┐' => 7 ,
+            '└' => 11,
+            '┘' => 13, 
+            '#' => 0, 
+            '.' => 0,
+             c  => panic!("unknown [{c}]")
+        }
+    }
+
+    fn cost_all(&mut self)->usize
+    {
+        let mut res = 0;
+
+        for y in 1..self.dy-1
+        {
+            for x in 1..self.dx-1
+            {                                
+                let id = 1 + 1000*(x-1)+y-1;
+                let cc = Self::cost(self.field[y][x]);
+
+                res+=cc*id;
+                //print!("{},{}[{}]={id}",x-1,y-1,self.field[y][x]);
+                //println!(" {}*{}=={} all={res}",cc,id,cc*id);
+            }
+        }
+        res
+    }
+
+    fn pos_ok_v(&self,p:Vec2)->bool
+    {
+        p.x>=0 && p.y>=0 && p.x<self.dx as i64 && p.y<self.dy as i64     
+    }
+
+    fn find_pos(&self,s:char)->Vec2
+    {
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {
+                if self.field[y][x]==s
+                {
+                    return Vec2::new(x as i64,y as i64);
+                }
+            }
+        }
+        panic!("not found");
+    }
+
+    #[allow(unused)]
+    fn print(&self)
+    {
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {
+                let c = Self::convert(self.field[y][x]);
+                print!("{}",c )
+            }
+            println!();
         }
     }
 
     #[allow(unused)]
-    fn println_map(&self)
+    fn print_visited(&self)
     {
-        for y in self.min.y..=self.max.y
+        for y in 0..self.dy
         {
-            for x in self.min.x..=self.max.x
+            for x in 0..self.dx
             {
-                let v = self.map.get(&Vec2::new(x,y)).unwrap_or(&'.');
-                print!("{}",v);
+                let v = self.visited.get(&Vec2::new(x as i64,y as i64));
+                if v.is_some()
+                {
+                    print!("{}",(('0' as i32) + ((*v.unwrap() as i32) %10)) as u8 as char);
+                }
+                  else
+                {
+                    print!(".");
+                }
             }
             println!();
         }
-        println!();
+
     }
 
-    fn area(&self,a:&Vec2,b:&Vec2)->usize
-    {
-        let ax = self.x_back.get(&a.x).unwrap();
-        let ay = self.y_back.get(&a.y).unwrap();
-        let bx = self.x_back.get(&b.x).unwrap();
-        let by = self.y_back.get(&b.y).unwrap();
-        (((bx - ax).abs()+1) * ((by - ay).abs()+1)) as usize
-    }
 
-    fn count1(&self)->usize
-    {
-        (0..self.pairs.len()).map(|i| 
-                                (0..self.pairs.len()).map(|j| self.area(&self.pairs[i], &self.pairs[j])).max().unwrap()                
-                            ).max().unwrap()   
-    }
 
-    fn get(&self,x:i64,y:i64)->char
-    {
-        *self.map.get(&Vec2::new(x,y)).unwrap_or(&'.')
-    }
 
-    fn all_inside(&self,a:&Vec2,b:&Vec2)->bool
-    {
-        let x1 = a.x.min(b.x);
-        let x2 = a.x.max(b.x);
-        let y1 = a.y.min(b.y);
-        let y2 = a.y.max(b.y);
-        
-        (y1..=y2).all(|y|
-        (x1..=x2).all(|x| self.get(x,y)!='.'))
-    }
 
-    fn draw_line(&mut self,a:&Vec2,b:&Vec2,c:char)
-    {
-        let x1 = a.x.min(b.x);
-        let x2 = a.x.max(b.x);
-        let y1 = a.y.min(b.y);
-        let y2 = a.y.max(b.y);
-
-        if x1!=x2 && y1!=y2 { return; }
-
-        if x1==x2
-        {
-            for y in y1..=y2 { self.map.insert( Vec2::new(x1,y), c); }                    
-        }
-          else 
-        {
-            for x in x1..=x2 { self.map.insert( Vec2::new(x,y1), c); }
-        }
-    }
-
-    fn flood_fill(&mut self,x:i64,y:i64,c:char)
-    {
-        let mut stack = vec![Vec2::new(x,y)];        
-
-        while let Some(p) = stack.pop()
-        {
-            if self.get(p.x,p.y)!='.' { continue; }
-            self.map.insert(Vec2::new(p.x,p.y), c);
-
-            stack.push( Vec2::new(p.x+1,p.y  ) );
-            stack.push( Vec2::new(p.x-1,p.y  ) );
-            stack.push( Vec2::new(p.x  ,p.y+1) );
-            stack.push( Vec2::new(p.x  ,p.y-1) );
-        }
-    }
-   
-    fn count2(&mut self)->usize
-    {
-        let n = self.pairs.len();
-
-        self.pairs
-            .clone()
-            .windows(2)            
-            .for_each(|w| {
-                self.draw_line(&w[0],&w[1],'#');
-            });
-
-        
-        self.draw_line(&self.pairs[n-1].clone(),&self.pairs[0].clone(),'#');
-
-        self.flood_fill((self.min.x+self.max.x)/2,(self.min.y+self.max.y)/2 + (self.max.y - self.min.y)/7,'#');
-
-        let mut res = 0;
-        for i in 0..n
-        {
-            for j in i+1..n
-            {
-                let a = &self.pairs[i];
-                let b = &self.pairs[j];               
-                let area = self.area(a, b);
-                
-                if area>res && self.all_inside(a,b)
-                {
-                    res = res.max(area);
-                }                               
-            }
-        }
-
-        res
-    }
 
 }
 
 pub fn part1(data:&[String])->usize
 {
-    Data::new(data).count1()
+    let mut f = Pipes::new(data);
+    f.print();
+
+    while f.conv_all() {};
+    f.print();
+
+    //let pos_s = f.find_pos('S');
+    //f.replace_s(pos_s);
+//    f.flood(pos_s,0);
+    //*f.visited
+      //.values()
+      //.max()
+      //.unwrap() 
+
+    f.cost_all()
 }
 
 pub fn part2(data:&[String])->usize
 {
-    Data::new(data).count2()
+
+
+
+    //let mut nf = Pipes::grow(&f);
+    //nf.flood_o(Vec2::new(0,0));    
+    //nf.count('.')
+    0
 }
 
 #[allow(unused)]
 pub fn solve(data:&[String])
 {    
-    println!("Day9");
-    println!("part1: {}",part1(data));
-    println!("part2: {}",part2(data));
-}
-
-#[allow(unused)]
-fn get_test_data()->Vec<String>
-{
-    vec![
-        "7,1".to_string(),
-        "11,1".to_string(),
-        "11,7".to_string(),
-        "9,7".to_string(),
-        "9,5".to_string(),
-        "2,5".to_string(),
-        "2,3".to_string(),
-        "7,3".to_string(),
-    ] 
+    println!("Day09");
+    println!("part1:{}",part1(data));
+    println!("part2:{}",part2(data));
 }
 
 #[test]
 fn test1()
 {
-    assert_eq!(part1(&get_test_data()),50);
+    let v = vec![
+        "F-7".to_string(),
+        "|#|".to_string(),
+        "L-J".to_string(),
+    ];
+
+    assert_eq!(part1(&v),50104);
 }
 
 #[test]
 fn test2()
 {
-    assert_eq!(part2(&get_test_data()),24);
+    let v = vec![
+        "..........".to_string(),
+        ".|.F..|...".to_string(),
+        "..|....-..".to_string(),
+        "...L.F-..J".to_string(),
+        "L...#...-.".to_string(),
+        ".....-...|".to_string(),
+        "..7#L..|..".to_string(),
+        "|.........".to_string(),
+        "..||..-.-.".to_string(),
+        "..........".to_string(),
+    ];
+    
+    assert_eq!(part1(&v),1853455);
+}
+
+#[test]
+fn test3()
+{
+    let v = vec![
+        "F7F-.....7".to_string(),
+        "|||F..|L..".to_string(),
+        "..||FJL-..".to_string(),
+        "...LJF-..J".to_string(),
+        "L..7#L..-7".to_string(),
+        "F..JF-.F7|".to_string(),
+        "|F7#L..|||".to_string(),
+        "|||F...JLJ".to_string(),
+        "||||..---7".to_string(),
+        "LJLJL----J".to_string(),
+    ];
+
+    assert_eq!(part1(&v),1853455);
+}
+
+#[test]
+fn test4()
+{
+    let v = vec![
+        "...#..".to_string(),
+        "......".to_string(),
+        "F...F.".to_string(),
+        "L..7..".to_string(),
+        "......".to_string(),
+        "...#..".to_string(),
+    ];
+        assert_eq!(part1(&v),290521);
 }

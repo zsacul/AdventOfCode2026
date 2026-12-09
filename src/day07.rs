@@ -187,8 +187,7 @@ impl Solve
     }
 
     fn lp_solver(&mut self,node:String)->Vec2
-    {
-        let mut vars = variables!();          
+    {        
         let mut names: HashSet<String> = HashSet::new();
                 
         for (n, loc) in &self.rules
@@ -205,9 +204,8 @@ impl Solve
                 _                       => {},
             }
         }
-        //names.sort();
-        //names.dedup();
 
+        let mut vars = variables!();
         let mut vx: HashMap<String, Variable> = HashMap::new();
         let mut vy: HashMap<String, Variable> = HashMap::new();
 
@@ -220,7 +218,6 @@ impl Solve
         type Exp = good_lp::Expression;       
         let mut cons: Vec<Constraint> = Vec::new();
 
-           
         for (n, loc) in &self.rules
         {
             match loc
@@ -229,8 +226,8 @@ impl Solve
                                              cons.push(Exp::from(vy[n]).eq(pos.y as f64)); },
                 Location::From(delta,a) => { cons.push(Exp::from(vx[n]).eq(vx[a] + delta.x as f64));
                                              cons.push(Exp::from(vy[n]).eq(vy[a] + delta.y as f64));  },
-                Location::Between(a,b)  => { cons.push(Exp::from(vx[n]).eq( (vx[a] + vx[b]).div(2)));
-                                             cons.push(Exp::from(vy[n]).eq( (vy[a] + vy[b]).div(2))); },
+                Location::Between(a,b)  => { cons.push(Exp::from(vx[n]).eq( (vx[a] + vx[b]).div(2) ));
+                                             cons.push(Exp::from(vy[n]).eq( (vy[a] + vy[b]).div(2) )); },
                 _                       => {},
             }
         }
