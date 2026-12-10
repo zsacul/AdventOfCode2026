@@ -5,11 +5,8 @@ use super::tools;
 #[derive(Debug)]
 struct Data 
 {
-    hash    : HashMap<Vec2,char>,   
-    visited : HashSet<Vec2>,
-    dx      : usize,
-    dy      : usize,
-    s       : Vec<Vec2>,
+    hash : HashMap<Vec2,char>,   
+    s    : Vec<Vec2>,
 }
 
 impl Data {
@@ -17,213 +14,132 @@ impl Data {
     {
         let mut hash = tools::get_hash_table(input);
 
-
-        let s: Vec<Vec2> = hash
-                                .iter()                                
-                                .filter(|&(v,c)| *c=='@')
-                                .map(|(v,c)| *v)                                
-                                .collect::<Vec<Vec2>>();
+        let s: Vec<Vec2> = hash.iter()                                
+                               .filter(|&(_,c)| *c=='@')
+                               .map(|(v,_)| *v)                                
+                               .collect::<Vec<Vec2>>();
 
         for p in s.iter()
         {
             hash.insert(*p,'.');
         }
-        //hash.insert(e,'.');
       
         Data 
         {
             hash,
-            visited : HashSet::new(),
-            dx : input[0].len(),
-            dy : input.len(),
             s,            
         }
-    }
-
-    #[allow(unused)]
-    fn print_hash(&self,vis:HashSet<Vec2>)
-    {
-        for y in 0..self.dy
-        {
-            for x in 0..self.dx
-            {        
-                let p = Vec2::new(x as i64,y as i64);                        
-                let c = *self.hash.get(&p).unwrap_or(&'.');
-               
-                if vis.contains(&p)
-                {
-                    print!("O");
-                }
-                    else 
-                {
-                    print!("{}", c);
-                }
-            }
-            println!();
-        }
-        println!();
     }
 
     fn get(&self,p:Vec2)->char
     {
         *self.hash.get(&p).unwrap_or(&'#')
     }
-
-    fn v(&self,p:Vec2)->bool
-    {
-        self.visited.contains(&p)
-    }
-
+  
     fn bfs(&mut self,s:Vec2)->usize
     {
-        self.visited.clear();
-        //let mut q = vec![(self.s,0)];       
         let mut q = VecDeque::new();
         q.push_back((s,0));
-
-        let mut best = usize::MAX;
+        
+        let mut visited = HashSet::new();
 
         while !q.is_empty()
         {
             let (p,cost) = q.pop_front().unwrap();
             
-            if self.get(p)== 'S' 
-            {
-                best = cost;
-                return best;
-            }
+            if self.get(p)=='S' { return cost; }
             
-            if self.get(p) != '.' //&& p != self.s 
-            {
-                continue;
-            }
-            
-            if self.v(p)
-            {
-                continue;
-            }
+            if !self.walk(p) || visited.get(&p).is_some() { continue; }
 
-            self.visited.insert(p);
+            visited.insert(p);
 
             for np in p.around4()
             {
                 q.push_back((np,cost+1));                
             }
         }
-
-        best
+     
+        0
     }    
 
-    fn count1(&mut self,step:i64,lim:i64)->usize
+    fn walk(&self,v:Vec2)->bool
     {
-    0
+        ".S".contains(self.get(v))
     }
 
-    fn count2(&mut self,step:i64,lim:i64)->usize
+    fn bfsn(&mut self,s:Vec<Vec2>)->usize
     {
-    /*
-        let orgs = self.s;
-        let orge = self.e;
-        let mut costs_to = HashMap::new();
+        let mut q = VecDeque::new();
 
-        for y in 0..self.dy
+        let sc = s.clone();
+        q.push_back((sc,0));
+
+        let mut first = true;
+        let mut visited = HashSet::new();
+
+        while !q.is_empty()
         {
-            for x in 0..self.dx
-            {        
-                let pos = Vec2::new(x as i64,y as i64);
+            let (p,cost) = q.pop_front().unwrap();
 
-                if self.get(pos)=='.'
-                {
-                    self.e = Vec2::new(x as i64,y as i64);
-                    costs_to.insert(pos, self.bfs());
-                }
+            if visited.contains(&p) { continue; }
+
+            visited.insert(p.clone());
+            
+            if !first && p.iter().all(|v| self.get(*v)=='S') 
+            {
+                return cost;
             }
-        }
 
-        self.e = orge;
-        let mut costs = HashMap::new();
-
-        for y in 0..self.dy
-        {
-            for x in 0..self.dx
-            {        
-                let pos = Vec2::new(x as i64,y as i64);
-
-
-                if self.get(pos)=='.'
-                {
-                    self.s = Vec2::new(x as i64,y as i64);
-                    costs.insert(pos, self.bfs());
-                }
-            }
-        }
-
-        self.s = orgs;
-
-        let mut res = 99999999;
+            first = false;       
         
-        let mut count=0;
-        let mut amount = HashMap::new();
+            let mut next = Vec::with_capacity(p.len());
+            for &v in &p { next.push(if self.walk(v.r()) { v.r() } else { v }); }
+            q.push_back((next, cost + 1));
+            
+            let mut next = Vec::with_capacity(p.len());
+            for &v in &p { next.push(if self.walk(v.d()) { v.d() } else { v }); }
+            q.push_back((next, cost + 1));
+            
+            let mut next = Vec::with_capacity(p.len());
+            for &v in &p { next.push(if self.walk(v.l()) { v.l() } else { v }); }
+            q.push_back((next, cost + 1));
+            
+            let mut next = Vec::with_capacity(p.len());
+            for &v in &p { next.push(if self.walk(v.u()) { v.u() } else { v }); }
+            q.push_back((next, cost + 1));
+        }     
 
-        for y in 0..self.dy
-        {
-            for x in 0..self.dx
-            {        
-                let pos = Vec2::new(x as i64,y as i64);
-                if !costs_to.contains_key(&pos) { continue; }                            
+        0
+    }   
 
-                for ny in pos.y-step..=pos.y+step
-                {                    
-                    for nx in pos.x-step..=pos.x+step
-                    {
-                        let cos = (pos.x-nx).abs() + (pos.y-ny).abs();
-                        let moves = cos;
-
-                        if  moves>=2 && moves<= step
-                        {
-                            let np = Vec2::new(nx,ny);
-
-
-                            if self.get(np)=='.' && costs.contains_key(&np) && costs_to.contains_key(&pos) 
-                            {
-                                let cost_t   = *costs_to.get(&pos).unwrap();  
-                                let cost_f   = *costs.get(&np).unwrap();
-                                let ncost    =  cost_t + cost_f + cos as usize;   
-                                let cost_org = *costs.get(&self.s).unwrap();
-
-                                let save = (cost_org as i64) - (ncost as i64);
-                                res = res.min(ncost);                                
-
-                                if save>=lim
-                                {
-                                    count+=1;
-
-                                    let a = amount.get(&save).unwrap_or(&0);
-                                    amount.insert(save, a+1);                                  
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-        
-        count
-
+    fn count1(&mut self)->usize
+    {
+        self.s.clone()
+              .into_iter()
+              .map(|x| self.bfs(x))
+              .sum()
     }
-    */
-    0
+
+    fn count2(&mut self)->usize
+    {
+        self.bfsn(self.s.clone())
     }
 }
 
 pub fn part1(data:&[String])->usize
-{    
-    Data::new(data).count2(2,100)
+{           
+    let subs = data.split(|s| s.is_empty()).collect::<Vec<&[String]>>();
+        subs.iter()
+            .map(|s| Data::new(s).count1())
+            .product()
 }
 
-pub fn part2(data:&[String],step:i64,lim:i64)->usize
+pub fn part2(data:&[String])->usize
 {
-    Data::new(data).count2(step,lim)
+    let subs = data.split(|s| s.is_empty()).collect::<Vec<&[String]>>();
+        subs.iter()
+            .map(|s| Data::new(s).count2())
+            .product()
 }
 
 #[allow(unused)]
@@ -231,7 +147,7 @@ pub fn solve(data:&[String])
 {    
     println!("Day10");
     println!("part1: {}",part1(data));
-    println!("part2: {}",part2(data,20,100))
+    println!("part2: {}",part2(data))
 }
 
 #[test]
@@ -247,4 +163,85 @@ fn test1()
         "###################".to_string(),
     ];
     assert_eq!(part1(&v),28);
+}
+
+#[test]
+fn test2()
+{
+    let v = vec![
+        "###################".to_string(),
+        "#@#...#@....#@....#".to_string(),
+        "#.#.#.#.###.#.#####".to_string(),
+        "#...#.#.#.#.#.#...#".to_string(),
+        "#.#####.#.#.#.#.#.#".to_string(),
+        "#....S#...#S#...#S#".to_string(),
+        "###################".to_string(),
+        "".to_string(),
+        "#########################".to_string(),
+        "#@..#.#@....#@..#.#@....#".to_string(),
+        "#.###.#.#####.#.#.#####.#".to_string(),
+        "#.....#.#...#.#.#.#.#...#".to_string(),
+        "#####.#.#.###.###.#.#.###".to_string(),
+        "#....S#....S#....S#....S#".to_string(),
+        "#########################".to_string(),
+        "".to_string(),
+        "#########################".to_string(),
+        "#@..#...#@....#.#@......#".to_string(),
+        "#.#.#.#.#.#####.#.#.#####".to_string(),
+        "#.#...#.#.#.....#.#.....#".to_string(),
+        "#.#######.#.###.#.#####.#".to_string(),
+        "#...#...#.#...#.#.#...#.#".to_string(),
+        "#.#.#.###.###.#.#.###.#.#".to_string(),
+        "#.#....S#.....#S#...#..S#".to_string(),
+        "#########################".to_string(),
+    ];
+
+    assert_eq!(part1(&v),48384);
+}
+
+#[test]
+fn test2_1()
+{
+    let v = vec![
+        "###################".to_string(),
+        "#@#...#@....#@....#".to_string(),
+        "#.#.#.#.###.#.#####".to_string(),
+        "#...#.#.#.#.#.#...#".to_string(),
+        "#.#####.#.#.#.#.#.#".to_string(),
+        "#....S#...#S#...#S#".to_string(),
+        "###################".to_string(),
+    ];
+    assert_eq!(part2(&v),21);
+}
+
+#[test]
+fn test2_2()
+{
+    let v = vec![
+        "#########################".to_string(),
+        "#@..#.#@....#@..#.#@....#".to_string(),
+        "#.###.#.#####.#.#.#####.#".to_string(),
+        "#.....#.#...#.#.#.#.#...#".to_string(),
+        "#####.#.#.###.###.#.#.###".to_string(),
+        "#....S#....S#....S#....S#".to_string(),
+        "#########################".to_string(),
+    ];
+    assert_eq!(part2(&v),16);
+}
+
+#[test]
+fn test2_3()
+{
+    let v = vec![
+        "#########################".to_string(),
+        "#@..#...#@....#.#@......#".to_string(),
+        "#.#.#.#.#.#####.#.#.#####".to_string(),
+        "#.#...#.#.#.....#.#.....#".to_string(),
+        "#.#######.#.###.#.#####.#".to_string(),
+        "#...#...#.#...#.#.#...#.#".to_string(),
+        "#.#.#.###.###.#.#.###.#.#".to_string(),
+        "#.#....S#.....#S#...#..S#".to_string(),
+        "#########################".to_string(),
+    ];
+    assert_eq!(part2(&v),34);
 }
