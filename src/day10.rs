@@ -1,160 +1,229 @@
-use std::{collections::HashSet};
+use std::collections::{HashMap, HashSet, VecDeque};
+use super::vec2::Vec2;
 use super::tools;
-use good_lp::solvers::highs::highs;
-use good_lp::{Solution, SolverModel,variables, variable, Expression};
 
 #[derive(Debug)]
-struct World
+struct Data 
 {
-    code    : u64,
-    buttons : Vec<u64>,
-    voltge  : Vec<u64>,
- }
+    hash    : HashMap<Vec2,char>,   
+    visited : HashSet<Vec2>,
+    dx      : usize,
+    dy      : usize,
+    s       : Vec<Vec2>,
+}
 
-impl World
-{
-    fn to_bin(s:String)->u64
+impl Data {
+    fn new(input: &[String]) -> Self 
     {
-        s.split(",")
-         .fold(0, |acc,v| acc | 1<<v.parse::<u64>().unwrap() )
+        let mut hash = tools::get_hash_table(input);
+
+
+        let s: Vec<Vec2> = hash
+                                .iter()                                
+                                .filter(|&(v,c)| *c=='@')
+                                .map(|(v,c)| *v)                                
+                                .collect::<Vec<Vec2>>();
+
+        for p in s.iter()
+        {
+            hash.insert(*p,'.');
+        }
+        //hash.insert(e,'.');
+      
+        Data 
+        {
+            hash,
+            visited : HashSet::new(),
+            dx : input[0].len(),
+            dy : input.len(),
+            s,            
+        }
     }
 
-    fn new(s:&str)->World 
+    #[allow(unused)]
+    fn print_hash(&self,vis:HashSet<Vec2>)
     {
-        let t = tools::get_between(s,"[","]");
-        let t = t.replace('.', "0");
-        let t = t.replace('#', "1");
-
-        let code = t.chars().rfold(0u64,|acc,c| (acc<<1) | (c as u8 - b'0') as u64);
-
-        let butons = tools::get_between(s,"] "," {");
-
-        let buttons:Vec<u64> = butons
-                              .split(" ")
-                              .map(|x| World::to_bin(tools::get_between(x, "(", ")") ))
-                              .collect();
-
-        let clicks = butons
-                     .split(" ")
-                     .map(|x|
-                         {
-                             tools::get_between(x, "(", ")")
-                             .split(',')
-                             .map(|y| y.parse::<usize>().unwrap() )
-                             .collect::<HashSet<usize>>()
-                         }                
-                     )
-                     .collect::<Vec<HashSet<usize>>>();
-
-        let mut clicks = clicks;
-        //clicks.sort_by(|a, b| b.len().cmp(&a.len()));
-        clicks.sort_by_key(|b| std::cmp::Reverse(b.len()));
-
-        let voltge = tools::get_between(s,"{","}")
-                     .split(",")
-                     .map(|x| x.parse::<u64>().unwrap() )
-                     .collect::<Vec<u64>>();
-
-        World 
-        { 
-            code,
-            buttons,
-            voltge,
-        }       
-    }
-
-    #[allow(dead_code)]
-    fn print(&self)
-    {
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {        
+                let p = Vec2::new(x as i64,y as i64);                        
+                let c = *self.hash.get(&p).unwrap_or(&'.');
+               
+                if vis.contains(&p)
+                {
+                    print!("O");
+                }
+                    else 
+                {
+                    print!("{}", c);
+                }
+            }
+            println!();
+        }
         println!();
-        
-        println!("code: {:b}",self.code);
-        for (i,b) in self.buttons.iter().enumerate()
-        {
-            println!("btn[{}]: {:b}",i,b);
-        }
-
-        for v in &self.voltge
-        {
-            println!("voltge: {}",v);
-        }
     }
 
-    fn try_all(&mut self)->usize
+    fn get(&self,p:Vec2)->char
     {
-        (0..1usize<<self.buttons.len())
-        .map(|i|
+        *self.hash.get(&p).unwrap_or(&'#')
+    }
+
+    fn v(&self,p:Vec2)->bool
+    {
+        self.visited.contains(&p)
+    }
+
+    fn bfs(&mut self,s:Vec2)->usize
+    {
+        self.visited.clear();
+        //let mut q = vec![(self.s,0)];       
+        let mut q = VecDeque::new();
+        q.push_back((s,0));
+
+        let mut best = usize::MAX;
+
+        while !q.is_empty()
+        {
+            let (p,cost) = q.pop_front().unwrap();
+            
+            if self.get(p)== 'S' 
             {
-                let mut val=0;
-                for j in 0..self.buttons.len()
-                {                                
-                    if (i & (1<<j)) !=0
+                best = cost;
+                return best;
+            }
+            
+            if self.get(p) != '.' //&& p != self.s 
+            {
+                continue;
+            }
+            
+            if self.v(p)
+            {
+                continue;
+            }
+
+            self.visited.insert(p);
+
+            for np in p.around4()
+            {
+                q.push_back((np,cost+1));                
+            }
+        }
+
+        best
+    }    
+
+    fn count1(&mut self,step:i64,lim:i64)->usize
+    {
+    0
+    }
+
+    fn count2(&mut self,step:i64,lim:i64)->usize
+    {
+    /*
+        let orgs = self.s;
+        let orge = self.e;
+        let mut costs_to = HashMap::new();
+
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {        
+                let pos = Vec2::new(x as i64,y as i64);
+
+                if self.get(pos)=='.'
+                {
+                    self.e = Vec2::new(x as i64,y as i64);
+                    costs_to.insert(pos, self.bfs());
+                }
+            }
+        }
+
+        self.e = orge;
+        let mut costs = HashMap::new();
+
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {        
+                let pos = Vec2::new(x as i64,y as i64);
+
+
+                if self.get(pos)=='.'
+                {
+                    self.s = Vec2::new(x as i64,y as i64);
+                    costs.insert(pos, self.bfs());
+                }
+            }
+        }
+
+        self.s = orgs;
+
+        let mut res = 99999999;
+        
+        let mut count=0;
+        let mut amount = HashMap::new();
+
+        for y in 0..self.dy
+        {
+            for x in 0..self.dx
+            {        
+                let pos = Vec2::new(x as i64,y as i64);
+                if !costs_to.contains_key(&pos) { continue; }                            
+
+                for ny in pos.y-step..=pos.y+step
+                {                    
+                    for nx in pos.x-step..=pos.x+step
                     {
-                        val ^= self.buttons[j];
+                        let cos = (pos.x-nx).abs() + (pos.y-ny).abs();
+                        let moves = cos;
+
+                        if  moves>=2 && moves<= step
+                        {
+                            let np = Vec2::new(nx,ny);
+
+
+                            if self.get(np)=='.' && costs.contains_key(&np) && costs_to.contains_key(&pos) 
+                            {
+                                let cost_t   = *costs_to.get(&pos).unwrap();  
+                                let cost_f   = *costs.get(&np).unwrap();
+                                let ncost    =  cost_t + cost_f + cos as usize;   
+                                let cost_org = *costs.get(&self.s).unwrap();
+
+                                let save = (cost_org as i64) - (ncost as i64);
+                                res = res.min(ncost);                                
+
+                                if save>=lim
+                                {
+                                    count+=1;
+
+                                    let a = amount.get(&save).unwrap_or(&0);
+                                    amount.insert(save, a+1);                                  
+                                }
+                            }
+                        }
                     }
                 }
-
-                if val==self.code { i.count_ones() as usize } else { usize::MAX }
             }
-        )
-        .min()
-        .unwrap()
-    }
-
-    fn lp_solver(&mut self)-> usize
-    {
-        let n = self.voltge.len();
-
-        let matrix: Vec<Vec<u64>> = self.buttons
-                                   .iter()
-                                   .map(|btn| 
-                                        {
-                                            (0..n).map(|i| if (btn & (1<<i)) !=0 { 1u64 } else { 0u64 }).collect()
-                                        }                
-                                   )
-                                   .collect();
-
-
-        let constraints = self.voltge.len();
-
-        let mut vars = variables!();
-        let x: Vec<_> = (0..self.buttons.len())
-                        .map(|_| vars.add(variable().integer().min(0).max(300)))
-                        .collect();
-
-        let mut problem = vars.minimise(x.iter().sum::<Expression>()).using(highs);
-
-        for i in 0..constraints 
-        {
-            let exp: Expression = x.iter()
-                                   .zip(matrix.iter())
-                                   .map(|(&xi, row)| xi * row[i] as i32)
-                                   .sum();
-
-            problem = problem.with(exp.eq(self.voltge[i] as i32));
         }
-
-        let solution = problem.solve().unwrap();
         
-        x.iter()
-         .map(|&id| solution.value(id).round() as usize)
-         .sum()       
+        count
+
+    }
+    */
+    0
     }
 }
-
 
 pub fn part1(data:&[String])->usize
-{
-    data.iter()
-        .map(|s| World::new(s).try_all() )
-        .sum()
+{    
+    Data::new(data).count2(2,100)
 }
 
-pub fn part2(data:&[String])->usize
+pub fn part2(data:&[String],step:i64,lim:i64)->usize
 {
-    data.iter()
-        .map(|s| World::new(s).lp_solver() )
-        .sum()
+    Data::new(data).count2(step,lim)
 }
 
 #[allow(unused)]
@@ -162,53 +231,20 @@ pub fn solve(data:&[String])
 {    
     println!("Day10");
     println!("part1: {}",part1(data));
-    println!("part2: {}",part2(data));
-}
-
-#[allow(unused)]
-fn get_test_data()->Vec<String>
-{
-    vec![
-        "[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}".to_string(),
-        "[...#.] (0,2,3,4) (2,3) (0,4) (0,1,2) (1,2,3,4) {7,5,12,7,2}".to_string(),
-        "[.###.#] (0,1,2,3,4) (0,3,4) (0,1,2,4,5) (1,2) {10,11,11,5,10,5}".to_string()
-    ]   
+    println!("part2: {}",part2(data,20,100))
 }
 
 #[test]
 fn test1()
 {
-    let v = get_test_data();
-    assert_eq!(part1(&v),7);
-}
-
-#[test]
-fn test2()
-{
-    let v = get_test_data();
-    assert_eq!(part2(&v),33);
-}
-
-#[test]
-fn test3()
-{    
-    assert_eq!(part1(&vec!["[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}".to_string()]),2);
-}
-
-#[test]
-fn part2_test1()
-{    
-    assert_eq!(part2(&vec!["[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}".to_string()]),10);
-}
-
-#[test]
-fn part2_test2()
-{    
-    assert_eq!(part2(&vec!["[...#.] (0,2,3,4) (2,3) (0,4) (0,1,2) (1,2,3,4) {7,5,12,7,2}".to_string()]),12);
-}
-
-#[test]
-fn part2_test3()
-{    
-    assert_eq!(part2(&vec!["[.###.#] (0,1,2,3,4) (0,3,4) (0,1,2,4,5) (1,2) {10,11,11,5,10,5}".to_string()]),11);
+    let v = vec![
+        "###################".to_string(),
+        "#@#...#@....#@....#".to_string(),
+        "#.#.#.#.###.#.#####".to_string(),
+        "#...#.#.#.#.#.#...#".to_string(),
+        "#.#####.#.#.#.#.#.#".to_string(),
+        "#....S#...#S#...#S#".to_string(),
+        "###################".to_string(),
+    ];
+    assert_eq!(part1(&v),28);
 }
