@@ -1,199 +1,213 @@
-use std::collections::HashMap;
-use lru_cache::LruCache;
+use super::tools;
+
+#[derive(Clone,Copy,Debug)]
+enum Equ
+{
+    Left(i64),
+    Right(i64),
+    LeftIf(i64,bool,i64),
+    RightIf(i64,bool,i64),    
+}
 
 #[derive(Clone,Debug)]
-struct Node
-{
-    neigh : Vec<usize>,
-    count : usize,    
-}
-
-impl Node {
-    fn new(neigh:&[usize])->Self
-    {
-        Node 
-        {
-            neigh : neigh.to_vec(),
-            count : 0,
-        }
-    }
-}
-
 struct Solve
 {
-     graph : HashMap<usize,Node>,
-      memo : LruCache<(usize, bool, bool), usize>,
-    you_id : usize,
-    out_id : usize,
-    fft_id : usize,
-    dac_id : usize,
-    svr_id : usize,
+    equations : Vec<Equ>,
+    start     : i64,
 }
 
-impl Solve {
-    fn new(data:&[String])->Self
+impl Solve 
+{
+    fn new(data:&[String],start:i64)->Self
     {
-        let mut graph = HashMap::new();
-        let mut mapping : HashMap<String,usize> = HashMap::new();
-        mapping.insert("you".to_string(), 0);
-        mapping.insert("out".to_string(), 1);
-
-        let find_id = |name:&str, mapping:&mut HashMap<String,usize>| -> usize {
-            if !mapping.contains_key(name) {
-                let id = mapping.len();
-                mapping.insert(name.to_string(), id);
-                id
-            } else {
-                *mapping.get(name).unwrap()
-            }
-        };
-
-        for line in data.iter()
+        let mut equations = vec![];
+        for l in data
         {
-            let l = line.split(": ").collect::<Vec<&str>>();
-            let ids = l[1].split(' ')
-                                      .map(|n| find_id(n, &mut mapping)).collect::<Vec<usize>>();
-
-            graph.insert(find_id(l[0], &mut mapping), Node::new(&ids));
-        };
-
-        graph.insert(find_id("out", &mut mapping), Node::new(&Vec::new()));  
-
-        Solve 
-        {
-            graph,            
-            memo: LruCache::new(100000),
-            you_id: find_id("you", &mut mapping),
-            out_id: find_id("out", &mut mapping),
-            fft_id: find_id("fft", &mut mapping),
-            dac_id: find_id("dac", &mut mapping),
-            svr_id: find_id("svr", &mut mapping),
-        }
-    }
-
-    fn count(&mut self,from:usize,to:usize)->usize
-    {
-        let mut stack = vec![from];
-       
-        while let Some(node_name) = stack.pop()
-        {
-            if !self.graph.contains_key(&node_name)
-            {
-                continue;
-            }
-
-            let node = self.graph.get(&node_name).unwrap().clone();
+            let r : Vec<String> = tools::split_to_string(l,"acc = ");
             
-            for neigh_name in node.neigh.into_iter()
+            if l.contains(" if ")
             {
-                if self.graph.get_mut(&neigh_name).is_some()
-                {
-                    let neigh_node = self.graph.get_mut(&neigh_name).unwrap();
-                    neigh_node.count += 1;
+                let rl: Vec<String> = tools::split_to_string(&r[1]," if ");
 
-                    stack.push(neigh_name);
-                    if neigh_node.count>999999 { return 1 };
+
+                let greater = rl[1].contains(" > ");
+                let sep = if greater {" > "} else {" < "};
+                let v2s = tools::split_to_string(&rl[1],sep);
+                let v2 = v2s[1].parse::<i64>().unwrap();
+                
+                if r[1].contains("acc + ")
+                {
+                    let v = tools::split_to_string(&rl[0],"acc + ")[1].parse::<i64>().unwrap();
+                    equations.push(Equ::RightIf(v,greater,v2));
+                }
+                else 
+                {
+                    let v = tools::split_to_string(&rl[0]," - acc")[0].parse::<i64>().unwrap();
+                    equations.push(Equ::LeftIf(v,greater,v2));
+                }                
+            }
+              else
+            {
+                if r[1].contains("acc + ")
+                {
+                    let v = tools::split_to_string(&r[1],"acc + ")[1].parse::<i64>().unwrap();
+                    equations.push(Equ::Right(v));
+                }
+                else 
+                {
+                    let v = tools::split_to_string(&r[1]," - acc")[0].parse::<i64>().unwrap();
+                    equations.push(Equ::Left(v));
                 }
             }
         }
         
-        self.graph.get(&to).unwrap().count
- 
-    }    
-
-    fn count22(&mut self,from:usize,fft:bool,dac:bool)->usize
-    {
-        if self.memo.contains_key(&(from,fft,dac))
+        Solve 
         {
-            return *self.memo.get_mut(&(from,fft,dac)).unwrap();
+            equations,            
+            start
         }
-
-        if from==self.out_id
-        {           
-            return if fft && dac { 1 } else { 0 };
-        }
-
-        let mut res = 0;
-
-        let neig = self.graph.get(&from).unwrap().neigh.clone();  
-
-        for &n in neig.iter()
-        {
-             res += self.count22(n,
-                                 fft || n==self.fft_id,
-                                 dac || n==self.dac_id);
-        }     
-
-        self.memo.insert((from,fft,dac), res);
-        res
-    }    
-
-    fn count1(&mut self)->usize
-    {
-        self.count(self.you_id,self.out_id)
-    }
-    
-    fn count2(&mut self)->usize
-    {
-        self.count22(self.svr_id,false,false)
     }
 
+    fn count1(&mut self,n:i64,from:usize)->i64
+    {
+        let mut acc = n;
+
+        for e in &self.equations[from..]
+        {
+            //println!("acc={acc}");
+
+            match e
+            {
+                Equ::Left(v)            => {            acc = *v  - acc; },
+                Equ::Right(v)           => {            acc = acc +  *v; },
+                Equ::LeftIf( v, true,n) => { if acc>*n {acc = *v - acc;} },
+                Equ::LeftIf( v,false,n) => { if acc<*n {acc = *v - acc;} },
+                Equ::RightIf(v, true,n) => { if acc>*n {acc = acc + *v;} },
+                Equ::RightIf(v,false,n) => { if acc<*n {acc = acc + *v;} },
+            }
+        }
+
+        acc
+    }    
+
+    fn count2(&mut self)->i64
+    {
+        let mut acc = self.start;
+        
+
+        let mut req = self.equations.clone();
+        req.reverse();
+
+        let mut nums = vec![self.start];
+        let mut nn = vec![];
+        let mut id=0;
+
+
+        for e in &req
+        {
+            let count = nums.len();
+            println!("{id}: acc={}",count);
+
+            for i in nums
+            {
+                acc = i;
+                match e
+                {
+                    Equ::Left(v)            => { nn.push(*v  - acc); }//           acc = *v  - acc; },
+                    Equ::Right(v)           => { nn.push(acc -  *v); }//           acc = acc +  *v; },
+                    Equ::LeftIf( v, true,_) => { nn.push(*v  - acc); nn.push(acc);     } //if acc>*n {acc = *v - acc;} },
+                    Equ::LeftIf( v,false,_) => { nn.push(*v  - acc); nn.push(acc);     } //if acc<*n {acc = *v - acc;} },
+                    Equ::RightIf(v, true,_) => { nn.push(acc -  *v); nn.push(acc);     } //if acc>*n {acc = acc + *v;} },
+                    Equ::RightIf(v,false,_) => { nn.push(acc -  *v); nn.push(acc);     } //if acc<*n {acc = acc + *v;} },
+                }
+            }            
+            
+            nn.sort();
+            nn.dedup();
+            //nums = nn.clone();
+
+            if (count==nn.len())
+            {
+                nums = nn.clone();
+            }
+              else
+            {
+                nums = nn.iter()
+                         .filter(|&&n| self.count1(n,self.equations.len()-1-id)==self.start)
+                         .copied()
+                         .collect::<Vec<i64>>();
+            }
+
+            id+=1;
+
+        }
+
+
+        println!("{:?}",nums);
+
+        //nums.sort();
+        //nums.dedup();        
+        nums.len() as i64
+    }    
+
+   
+   
 }
 
-fn part1(data:&[String])->i64
+fn part1(data:&[String],start:i64)->i64
 {
-    Solve::new(data).count1() as i64
+    Solve::new(data,start).count1(start,0)
 }
 
-fn part2(data:&[String])->i64
+fn part2(data:&[String],start:i64)->i64
 {
-    Solve::new(data).count2() as i64
+    Solve::new(data,start).count2()
 }
 
 #[allow(unused)]
 pub fn solve(data:&[String])
 {    
     println!("Day11");
-    println!("part1: {}",part1(data));
-    println!("part2: {}",part2(data));
+    println!("part1: {}",part1(data,2026));
+    println!("part2: {}",part2(data,2026));
 }
 
 #[test]
 fn test1()
 {
     let v = vec![
-        "aaa: you hhh".to_string(),
-        "you: bbb ccc".to_string(),
-        "bbb: ddd eee".to_string(),
-        "ccc: ddd eee fff".to_string(),
-        "ddd: ggg".to_string(),
-        "eee: out".to_string(),
-        "fff: out".to_string(),
-        "ggg: out".to_string(),
-        "hhh: ccc fff iii".to_string(),
-        "iii: out".to_string(),
+        "acc = acc + 48 if acc < 460".to_string(),
+        "acc = 1538 - acc".to_string(),
+        "acc = 2109 - acc if acc > 1055".to_string(),
+        "acc = acc + 513".to_string(),
+        "acc = acc + -8 if acc > 1554".to_string(),
+        "acc = 3937 - acc".to_string(),
+        "acc = 4773 - acc if acc > 2385".to_string(),
+        "acc = acc + 1 if acc > 2380".to_string(),
+        "acc = 4765 - acc if acc < 2382".to_string(),
+        "acc = acc + -1 if acc < 2384".to_string(),
+        "acc = 4769 - acc if acc < 2385".to_string(),
+        "acc = acc + -359".to_string(),
     ];
-    assert_eq!(part1(&v),5);
+    assert_eq!(part1(&v,2026),3545);
 }
 
 #[test]
 fn test2()
 {
     let v = vec![
-        "svr: aaa bbb".to_string(),
-        "aaa: fft".to_string(),
-        "fft: ccc".to_string(),
-        "bbb: tty".to_string(),
-        "tty: ccc".to_string(),
-        "ccc: ddd eee".to_string(),
-        "ddd: hub".to_string(),
-        "hub: fff".to_string(),
-        "eee: dac".to_string(),
-        "dac: fff".to_string(),
-        "fff: ggg hhh".to_string(),
-        "ggg: out".to_string(),
-        "hhh: out".to_string(),
+        "acc = acc + 48 if acc < 460".to_string(),
+        "acc = 1538 - acc".to_string(),
+        "acc = 2109 - acc if acc > 1055".to_string(),
+        "acc = acc + 513".to_string(),
+        "acc = acc + -8 if acc > 1554".to_string(),
+        "acc = 3937 - acc".to_string(),
+        "acc = 4773 - acc if acc > 2385".to_string(),
+        "acc = acc + 1 if acc > 2380".to_string(),
+        "acc = 4765 - acc if acc < 2382".to_string(),
+        "acc = acc + -1 if acc < 2384".to_string(),
+        "acc = 4769 - acc if acc < 2385".to_string(),
+        "acc = acc + -359".to_string(),
     ];
-    assert_eq!(part2(&v),2);
+    assert_eq!(part2(&v,2026),40);
 }
-

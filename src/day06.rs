@@ -1,5 +1,8 @@
 use std::collections::HashMap;
 use std::collections::HashSet;
+use std::collections::VecDeque;
+use itertools::Itertools;
+
 use super::vec2::Vec2;
 
 #[derive(Clone,Debug)]
@@ -11,7 +14,8 @@ struct Node
     pos   : Vec2,
 }
 
-impl Node {
+impl Node 
+{
     fn new(neigh:&HashSet<usize>,id:usize)->Self
     {
         Node 
@@ -99,43 +103,29 @@ impl Solve
     {
         self.set_zero();
 
-        let mut stack = vec![start_id];
-        let mut new_stack:Vec<usize> = vec![];
-        let mut dist = 0;
+        let mut stack = VecDeque::new();
+        stack.push_back((start_id,0));
+        let mut computed = HashSet::new();
+        computed.insert(start_id);
 
         while !stack.is_empty()
         {
-            for id in stack.iter()
+            let (id,c) = stack.pop_front().unwrap();
+            let node = self.graph.get_mut(&id).unwrap();
+
+            //if node.count==0
             {
-                let node = self.graph.get_mut(id).unwrap();
-                //let mut new_n = vec![];
-
-                if node.get_count()==0
-                {
-                    node.set_count(dist);                
-                    for n in node.neigh.iter()
-                    {
-                        new_stack.push(*n);
-                    }
-                }
-
-                //for n in new_n
-                //{
-                    //if let node = self.graph.get_key_value(&id).unwrap();
-                    //if self.graph.get(&n).unwrap().count==0
-                    //{
-                      //  new_stack.push(n);
-                    //}
-                //}
-
-                //println!("{:?}",new_stack.len());
-                //println!("");
-                
+                node.set_count(c);
             }
-            stack = new_stack.clone();
-            new_stack.clear();
-            
-            dist+=1;
+
+            for &n in &node.neigh
+            {
+                if computed.get(&n).is_none()
+                {
+                    computed.insert(n);
+                    stack.push_back((n,c+1));
+                }
+            }
         }
 
         self.graph
@@ -202,7 +192,7 @@ impl Solve
     fn dist(x0:i32,y0:i32,x1:i32,y1:i32)->i64
     {
         ((x1-x0).unsigned_abs() as usize + 
-        (y1-y0).unsigned_abs() as usize) as i64
+         (y1-y0).unsigned_abs() as usize) as i64
     }
 
     fn get_u(x:i32,y:i32)->i32
@@ -250,16 +240,26 @@ impl Solve
         (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x)
     }
 
+    fn find_pos_by_id(&self,id:usize)->Vec2
+    {
+        self.graph
+            .iter()
+            .find(|&(idn,n)| *idn==id)
+            .unwrap().1.pos
+    }
+
+
     fn count2(&mut self,a1:&Vec2,a2:&Vec2,a3:&Vec2,x:usize)->String
     {
-        let d1  = self.compute_distance(1,x) as i64;
-        let d2  = self.compute_distance(2,x) as i64;
-        let d3  = self.compute_distance(3,x) as i64;
+        //let d1  = self.compute_distance(1,x) as i64;
+        //let d2  = self.compute_distance(2,x) as i64;
+        //let d3  = self.compute_distance(3,x) as i64;
 
         let corners = self.graph
                           .iter()
                           .filter(|(_,n)| n.neigh.len()==2)
                           .map(|(id,_)|*id)
+                          .sorted()
                           .collect::<Vec<usize>>();
 
         let c01 = self.compute_distance(corners[0],corners[1]);
@@ -269,63 +269,66 @@ impl Solve
         println!("corners:{:?}",corners);
         println!("c01,c02,c03 {c01} {c02} {c03}");       
 
-        let ad1  = self.compute_distance(1,corners[0]) as i64;
-        let ad2  = self.compute_distance(2,corners[0]) as i64;
-        let ad3  = self.compute_distance(3,corners[0]) as i64;
-
-        println!("ad1,da2,ad3 {ad1} {ad2} {ad3}");       
-
-        //0 1
-        //3 2
-
         let dim = c01.min(c02).min(c03) as i64;
         println!("diam={dim}");
 
-        let A = corners[0];
-        let mut B = Vec2::new(dim,0);
-
-        self.fill(corners[1]);
-        for n in self.graph.iter_mut()
-        {
-            n.1.pos.y = n.1.count as i64;            
-        }
-
         self.fill(corners[0]);
-        for n in self.graph.iter_mut()
+        for (_,n) in self.graph.iter_mut()
         {
-            n.1.pos.x = n.1.count as i64;            
+            n.pos.y = n.count as i64;            
         }
-
-        self.graph.get_mut(&corners[0]).unwrap().pos = Vec2::new(  0,  0);
-        self.graph.get_mut(&corners[1]).unwrap().pos = Vec2::new(dim, 0);
+  
+        self.fill(corners[1]);
+        for (_,n) in self.graph.iter_mut()
+        {
+            n.pos.x = n.count as i64;            
+        }
 
         for (_,n) in self.graph.iter_mut()
         {
-            let ny = n.pos.x + n.pos.y;
-            let nx = dim as i64 - n.pos.x + n.pos.y;
-            n.pos = Vec2::new(nx,ny);
+            let nx = n.pos.x+n.pos.y;
+            let ny = dim - n.pos.x + n.pos.y;
+            n.pos  = Vec2::new(ny,nx);
         }
 
-        let c0 = Vec2::new(  0,  0);
-        let c1 = Vec2::new(dim,  0);
-        let c2 = Vec2::new(  0,dim);
-        let c3 = Vec2::new(dim,dim);
- 
-        for y in -10..10i64
-        {
-            if y.abs()%2==1
-            {
-               // print!("  ");
-            }
-            for x in -10..10i64
-            {        
-                let id = self.graph.iter().find(|(id,n)| n.pos==Vec2::new(x,y)).map(|s|s.0).unwrap_or(&111);
+        let id1_pos = self.find_pos_by_id(1);
+        let offset_to_a = a1.subv(id1_pos);
 
-                print!("{:0>3} ",id);
-//.          if Self::dist_cz(a2u,a2v,u,v)==d1 &&
+        for (_,n) in self.graph.iter_mut()
+        {
+            n.pos.offset(&offset_to_a);
+        }
+
+        let id2_pos = self.find_pos_by_id(2);
+        let id3_pos = self.find_pos_by_id(3);
+        let idx_pos = self.find_pos_by_id(x);
+        
+
+        for y in 0..60i64
+        {
+            for x in 0..60i64
+            {                       
+                     if id1_pos.distance2(x, y)==0 { print!(" [1] "); }
+                else if id2_pos.distance2(x, y)==0 { print!(" [2] "); }
+                else if id3_pos.distance2(x, y)==0 { print!(" [3] "); }
+                else if idx_pos.distance2(x, y)==0 { print!(" [X] "); }
+                else if      a1.distance2(x, y)==0 { print!(" [A] "); }
+                else if      a2.distance2(x, y)==0 { print!(" [B] "); }
+                else if      a3.distance2(x, y)==0 { print!(" [C] "); }
+                else 
+                { 
+                    let id = self.graph.iter()
+                                       .find(|(_,n)| n.pos.x==x && n.pos.y==y)
+                                       .map(|c| c.1.id)
+                                       .unwrap_or(0);
+
+
+                    print!(" {:0>4}",id); 
+                }
+
+//           if Self::dist_cz(a2u,a2v,u,v)==d1 &&
 //              Self::dist_cz(a2u,a2v,u,v)==d2 &&
 //              Self::dist_cz(a3u,a3v,u,v)==d3
-
 /*
                 let a1 = a1.distance2(x, y);
                 let a2 = a2.distance2(x, y);
@@ -372,17 +375,17 @@ fn part1(data:&[String])->i64
 
 fn part2(data:&[String])->String
 {
-//  let a1 = Vec2::new(47,30);
-//  let a2 = Vec2::new(29,59);
-//  let a3 = Vec2::new(56,35);
+  let a1 = Vec2::new(47,30);
+  let a2 = Vec2::new(29,59);
+  let a3 = Vec2::new(56,35);
+
+   Solve::new(data).count2(&a1,&a2,&a3,2026)
+
+    //let a1 = Vec2::new(11,20);
+    //let a2 = Vec2::new(10,22);
+    //let a3 = Vec2::new(12,20);
 //
-//  Solve::new(data).count2(&a1,&a2,&a3,2026)
-
-    let a1 = Vec2::new(11,20);
-    let a2 = Vec2::new(10,22);
-    let a3 = Vec2::new(12,20);
-
-    Solve::new(data).count2(&a1,&a2,&a3,7)
+    //Solve::new(data).count2(&a1,&a2,&a3,7)
 
 }
 

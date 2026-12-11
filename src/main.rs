@@ -17,7 +17,7 @@ mod day02;
 mod day03;
 mod day04;
 mod day05;
-//mod day06;
+mod day06;
 mod day07;
 //mod day07vis;
 //mod day08;
@@ -71,21 +71,22 @@ fn main()
         let day5_data  = tools::read_1d_string("data/day05.txt");
         day05::solve(&day5_data);
     }
-
+    
+    */
         
+   // {
+   //     let _timer = Timer::new();
+   //     let day6_data  = tools::read_1d_string("data/day06.txt");
+   //     day06::solve(&day6_data);
+   // }
+    
+    /*
+    
     {
         let _timer = Timer::new();
-        let day6_data  = tools::read_1d_string("data/day06.txt");
-        day06::solve(&day6_data);
-    }
-    
-    
-    {
-    let _timer = Timer::new();
-    let day7_data  = tools::read_1d_string("data/day07.txt");
-    day07::solve(&day7_data);
-    //  day07vis::solve(&day7_data).await
-} 
+        let day7_data  = tools::read_1d_string("data/day07.txt");
+        day07::solve(&day7_data);
+    } 
 
 
     {
@@ -95,23 +96,22 @@ fn main()
     }
 
     {
-        let _timer = Timer::new();
-        let day9_data  = tools::read_1d_string("data/day09.txt");
-        day09::solve(&day9_data);
-    }  
-*/
+    let _timer = Timer::new();
+    let day9_data  = tools::read_1d_string("data/day09.txt");
+    day09::solve(&day9_data);
+}  
     {
         let _timer = Timer::new();
         let day10_data  = tools::read_1d_string("data/day10.txt");
         day10::solve(&day10_data);
     }
-/*
+     */
     {
         let _timer = Timer::new();
         let day11_data  = tools::read_1d_string("data/day11.txt");
         day11::solve(&day11_data);
     }
-     
+    /* 
     {
         let _timer = Timer::new();
         let day12_data  = tools::read_1d_string("data/day12.txt");
