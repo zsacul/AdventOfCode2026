@@ -74,11 +74,11 @@ fn main()
     
     */
         
-   // {
-   //     let _timer = Timer::new();
-   //     let day6_data  = tools::read_1d_string("data/day06.txt");
-   //     day06::solve(&day6_data);
-   // }
+    {
+        let _timer = Timer::new();
+        let day6_data  = tools::read_1d_string("data/day06.txt");
+        day06::solve(&day6_data);
+    }
     
     /*
     
@@ -106,18 +106,18 @@ fn main()
         day10::solve(&day10_data);
     }
      */
+    //{
+    //    let _timer = Timer::new();
+    //    let day11_data  = tools::read_1d_string("data/day11.txt");
+    //    day11::solve(&day11_data);
+    //}
+    
     {
-        let _timer = Timer::new();
-        let day11_data  = tools::read_1d_string("data/day11.txt");
-        day11::solve(&day11_data);
+  //      let _timer = Timer::new();
+  //      let day12_data  = tools::read_1d_string("data/day12.txt");
+  //      day12::solve(&day12_data);
     }
-    /* 
-    {
-        let _timer = Timer::new();
-        let day12_data  = tools::read_1d_string("data/day12.txt");
-        day12::solve(&day12_data);
-    }
-*/
+
 
     /*                            
 

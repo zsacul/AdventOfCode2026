@@ -190,12 +190,12 @@ impl Solve
 
             match e
             {
-                Equ::Left(v)            => {            acc = *v  - acc; },
-                Equ::Right(v)           => {            acc = acc +  *v; },
-                Equ::LeftIf( v, true,n) => { if acc>*n {acc = *v - acc;} },
-                Equ::LeftIf( v,false,n) => { if acc<*n {acc = *v - acc;} },
-                Equ::RightIf(v, true,n) => { if acc>*n {acc = acc + *v;} },
-                Equ::RightIf(v,false,n) => { if acc<*n {acc = acc + *v;} },
+                Equ::Left(v)            => {             acc  = *v - acc;   },
+                Equ::Right(v)           => {             acc += *v;         },
+                Equ::LeftIf( v, true,n) => { if acc>*n { acc  = *v - acc; } },
+                Equ::LeftIf( v,false,n) => { if acc<*n { acc  = *v - acc; } },
+                Equ::RightIf(v, true,n) => { if acc>*n { acc += *v;       } },
+                Equ::RightIf(v,false,n) => { if acc<*n { acc += *v;       } },
             }
         }
 

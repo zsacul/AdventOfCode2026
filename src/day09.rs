@@ -122,7 +122,7 @@ impl Pipes
         //else
         //{
            // panic!("???");
-            return '?';
+            '?'
         //}
     }
 
@@ -267,7 +267,7 @@ impl Pipes
     fn gap_size(&mut self,p:&Vec2)->Vec<Vec2>
     {
         let mut res = 0;
-        let mut stack = vec![p.clone()];
+        let mut stack = vec![*p];
         let mut paint : Vec<Vec2> = vec![];
 
         while !stack.is_empty()

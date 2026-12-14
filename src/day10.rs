@@ -49,7 +49,7 @@ impl Data {
             
             if self.get(p)=='S' { return cost; }
             
-            if !self.walk(p) || visited.get(&p).is_some() { continue; }
+            if !self.walk(p) || visited.contains(&p) { continue; }
 
             visited.insert(p);
 
